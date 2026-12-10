@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receivables tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a careful accounts ledger, calm and exact, figures first.
+   IDEA: the debtors statement an accounts clerk prints at month end.
+   PICTURE: the outstanding total on a yellow slab beside one large aging bar.
+   COLOUR and TYPE: white, ink #101418, warm yellow #ffd84a for the key figure, slate; red only for overdue. Manrope.
+   LAYOUT: header with as-at date, tab row, each register opens with its entry form above its table. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#5b6672,#9aa5b1);--ln:light-dark(#e3e7eb,#2a323b);--pn:light-dark(#f5f7f9,#171d23);--y:#ffd84a;--r:light-dark(#c62828,#ff7b7b);--g:light-dark(#2e7d32,#7bc67e);--a:light-dark(#b26a00,#ffc46b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:24px}h3{font-size:17px}
+.muted{color:var(--sl)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sl);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+header{border-bottom:1px solid var(--ln)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.asat{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.asat label{font-weight:600;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px;scrollbar-width:thin}
+nav a{flex:none;padding:10px 14px;border-radius:8px 8px 0 0;color:var(--sl);text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent;min-height:44px}
+nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+nav a .ct[hidden]{display:none}nav a .ct{display:inline-block;margin-left:6px;background:var(--r);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+input,select,textarea,button{font:inherit;font-size:16px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--ln)}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+button.danger{color:var(--r);border-color:var(--ln);background:transparent}
+#status{font-size:14px}
+.live{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--sl);flex:none}.dot.on{background:var(--g);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 22%,transparent)}.dot.off{background:var(--r)}
+.peers{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:20px;background:var(--pn);font-size:13px;font-weight:600}
+.chip .av{width:22px;height:22px;border-radius:50%;background:var(--y);color:#101418;display:grid;place-items:center;font-size:12px;font-weight:700}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}#login[hidden],#app[hidden]{display:none}
+.lbox{width:100%;max-width:400px;border:1px solid var(--ln);border-radius:16px;padding:28px}.lbox h1{font-size:30px;margin-bottom:6px}.lbox label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--sl);margin-top:14px}
+.acct{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.acct details{position:relative}.acct summary{cursor:pointer;color:var(--sl);list-style:none;min-height:32px;display:flex;align-items:center}.acct .pw{position:absolute;right:0;top:36px;z-index:5;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:14px;width:260px;display:grid;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.12)}.chip small{color:var(--sl);font-weight:500}
+.by{color:var(--sl);font-size:12px}
+.warn{display:inline-block;margin-left:6px;padding:0 7px;border-radius:10px;background:var(--r);color:#fff;font-size:11px;font-weight:700}
+.feed{list-style:none;margin:0;padding:0}.feed li{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--ln);font-size:15px}
+</style>
+<section id="login" hidden><form class="lbox" id="loginForm"><h1>Receivables tracker</h1><div class="muted">Naturub Egypt Accessories (Pvt) Ltd · staff sign-in</div>
+ <label>Email<input type="email" name="email" required autocomplete="username"></label>
+ <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+ <div class="acts"><button type="submit" style="width:100%">Sign in</button></div><p class="err" id="loginMsg" role="alert"></p>
+ <p class="muted" style="font-size:13px;margin:0">No account? Ask your administrator to add you.</p></form></section>
+<div id="app" hidden>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+ <div class="top">
+  <div><h1>Receivables tracker</h1><div class="muted">Naturub Egypt Accessories (Pvt) Ltd · invoices, collections and overdue by customer</div></div>
+  <div style="display:grid;gap:10px;justify-items:end"><div class="acct"><span id="who" class="muted"></span><details><summary>Change password</summary><form class="pw" id="pwForm"><input type="password" name="p1" placeholder="New password (8+ characters)" minlength="8" required autocomplete="new-password"><input type="password" name="p2" placeholder="Repeat new password" required autocomplete="new-password"><button type="submit">Save password</button><span class="err" id="pwMsg"></span></form></details><button class="ghost sm" id="logout" type="button">Sign out</button></div><div class="asat"><label for="asat">As at</label><input type="date" id="asat" style="width:auto"><button class="ghost sm" id="todayBtn">Today</button></div></div>
+ </div>
+ <div class="live"><span id="dot" class="dot"></span><span id="status" class="muted">Connecting to saved data…</span><span id="peers" class="peers"></span></div>
+ <nav id="nav">
+  <a href="#summary">Summary</a><a href="#invoices">Invoices</a><a href="#collections">Collections</a><a href="#overdue">Overdue<span class="ct" id="odCt" hidden></span></a><a href="#statement">Customer statement</a><a href="#customers">Customers</a><a href="#executives">Executives</a>
+ </nav>
+</div></header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:stretch}
+.slab{background:var(--y);color:#101418;border-radius:14px;padding:24px 28px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.slab .big{font-size:clamp(38px,6vw,56px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.slab .lab{font-weight:600}
+.aging{border:1px solid var(--ln);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.bar{display:flex;height:56px;border-radius:8px;overflow:hidden;background:var(--pn)}
+.bar span{display:block;height:100%;transition:width .5s}
+.leg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.leg div{font-size:13px;color:var(--sl)}.leg b{display:block;color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 8px}
+.kpi{background:var(--pn);border-radius:12px;padding:14px 16px}.kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.kpi .l{font-size:13px;color:var(--sl)}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.leg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--sl);font-weight:600;text-align:left;padding:8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--ln);vertical-align:top}
+tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.mini{display:flex;height:10px;width:120px;border-radius:3px;overflow:hidden;background:var(--pn);margin-top:6px}.mini span{height:100%}
+.pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.Overdue{background:color-mix(in srgb,var(--r) 16%,transparent);color:var(--r)}
+.pill.Current{background:color-mix(in srgb,var(--a) 18%,transparent);color:var(--a)}
+.pill.Paid{background:color-mix(in srgb,var(--g) 16%,transparent);color:var(--g)}
+.pill.Over-collected{background:var(--r);color:#fff}
+.red{color:var(--r);font-weight:700}
+.sec{margin-top:32px}.sec h2{margin-bottom:12px}
+.card{border:1px solid var(--ln);border-radius:14px;padding:18px 20px;margin-bottom:22px;background:var(--bg)}
+.card summary{cursor:pointer;font-weight:700;font-size:17px;min-height:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 14px;margin-top:14px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--sl)}
+.grid .wide{grid-column:1/-1}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.err{color:var(--r);font-size:14px;font-weight:600}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.filters>*{flex:1 1 180px;max-width:280px}
+.rowacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:28px;text-align:center;color:var(--sl);background:var(--pn);border-radius:12px}
+.sthead{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}.toast.on{opacity:1}
+</style>
+<main class="band"><div class="wrap">
+
+<section class="view" id="v-summary">
+ <div class="hero">
+  <div class="slab"><div><div class="lab">Total outstanding</div><div class="big" id="sOut">–</div></div><div id="sOutSub">Loading…</div></div>
+  <div class="aging"><div><h3>Where the outstanding money sits</h3><div class="muted" style="font-size:14px">Days past the due date (invoice date + customer credit days)</div></div><div class="bar" id="sBar"></div><div class="leg" id="sLeg"></div></div>
+ </div>
+ <div class="kpis" id="sKpi"></div>
+ <div class="sec"><h2>By customer</h2><div class="scroll"><table class="stack" id="sCust"></table></div></div>
+ <div class="sec"><h2>By marketing executive</h2><div class="scroll"><table class="stack" id="sExec"></table></div></div>
+ <div class="sec"><h2>Recent activity</h2><div class="muted" style="font-size:14px;margin-bottom:6px">Latest invoices and payments entered or changed by anyone on the team</div><ul class="feed" id="feed"></ul></div>
+ <div class="acts" style="margin-top:24px"><button class="ghost" id="allCsv">Download all invoices (CSV)</button><button class="ghost" id="payCsv">Download all payments (CSV)</button></div>
+</section>
+
+<section class="view" id="v-invoices">
+ <details class="card" id="invCard" open><summary id="invTitle">New invoice</summary>
+  <form id="invForm" autocomplete="off"><input type="hidden" name="id">
+   <div class="grid">
+    <label>Invoice date<input type="date" name="date" required></label>
+    <label>Invoice no.<input name="no" required placeholder="NAE25-0600"></label>
+    <label>Customer<select name="custId" required></select></label>
+    <label>Value ($)<input type="number" name="value" step="0.01" min="0" required></label>
+    <label>Qty (MTS)<input type="number" name="qty" step="any" min="0"></label>
+    <label>Commercial inv no.<input name="comm"></label>
+    <label>Proforma inv no.<input name="pi"></label>
+    <label class="wide">Remarks<input name="remarks"></label>
+   </div>
+   <div class="acts"><button type="submit">Save invoice</button><button type="button" class="ghost" data-reset="inv">Clear</button><span class="err" id="invErr"></span></div>
+  </form>
+ </details>
+ <div class="filters"><input type="search" id="fInvQ" placeholder="Search invoice or customer"><select id="fInvC"></select><select id="fInvS"><option value="">All statuses</option><option>Overdue</option><option>Current</option><option>Paid</option><option>Over-collected</option></select></div>
+ <div class="scroll"><table class="stack" id="tInv"></table></div>
+</section>
+
+<section class="view" id="v-collections">
+ <details class="card" id="colCard" open><summary id="colTitle">Record a payment</summary>
+  <form id="colForm" autocomplete="off"><input type="hidden" name="id">
+   <div class="grid">
+    <label>Payment date<input type="date" name="date" required></label>
+    <label class="wide">Invoice<select name="invId" required></select></label>
+    <label>Amount ($)<input type="number" name="amount" step="0.01" min="0.01" required></label>
+    <label>Method<select name="method"><option>Cash</option><option>Fund Transfer</option><option>Cheque</option><option>Bank Deposit</option><option>Credit Note</option></select></label>
+    <label>Reference / cheque no.<input name="ref"></label>
+    <label class="wide">Remarks<input name="remarks"></label>
+   </div>
+   <div class="acts"><button type="submit">Save payment</button><button type="button" class="ghost" data-reset="col">Clear</button><span class="muted" id="colBal" style="font-size:14px"></span><span class="err" id="colErr"></span></div>
+  </form>
+ </details>
+ <div class="filters"><input type="search" id="fColQ" placeholder="Search invoice or customer"><select id="fColC"></select></div>
+ <div class="scroll"><table class="stack" id="tCol"></table></div>
+</section>
+
+<section class="view" id="v-overdue">
+ <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:14px">
+  <div><h2>Overdue payments</h2><div class="muted">Unpaid invoices past their due date, longest first</div></div>
+  <div class="filters" style="margin:0"><select id="fOdE"></select><button class="ghost" id="odCsv">Download CSV</button></div>
+ </div>
+ <div class="kpis" id="odKpi" style="margin-top:0"></div>
+ <div class="scroll"><table class="stack" id="tOd"></table></div>
+</section>
+
+<section class="view" id="v-statement">
+ <div class="filters"><select id="stC" aria-label="Customer"></select><button class="ghost" id="stCopy">Copy statement</button><button class="ghost" id="stCsv">Download CSV</button><label style="display:flex;gap:8px;align-items:center;font-size:14px;max-width:none"><input type="checkbox" id="stOpen" style="width:20px;min-height:20px"> Unpaid only</label></div>
+ <div id="stBody"></div>
+</section>
+
+<section class="view" id="v-customers">
+ <details class="card" id="cusCard"><summary id="cusTitle">Add a customer</summary>
+  <form id="cusForm" autocomplete="off"><input type="hidden" name="id">
+   <div class="grid">
+    <label>Customer name<input name="name" required></label>
+    <label>Customer code<input name="code" placeholder="CUST-004"></label>
+    <label>Marketing executive<select name="execId"></select></label>
+    <label>Credit days<input type="number" name="creditDays" min="0" step="1" value="30"></label>
+    <label>Contact person<input name="contact"></label>
+    <label>Phone<input name="phone" type="tel"></label>
+    <label>Email<input name="email" type="email"></label>
+    <label>Address / city<input name="city"></label>
+    <label>Status<select name="status"><option>Active</option><option>Inactive</option></select></label>
+   </div>
+   <div class="acts"><button type="submit">Save customer</button><button type="button" class="ghost" data-reset="cus">Clear</button><span class="err" id="cusErr"></span></div>
+  </form>
+ </details>
+ <div class="scroll"><table class="stack" id="tCus"></table></div>
+</section>
+
+<section class="view" id="v-executives">
+ <details class="card" id="exeCard"><summary id="exeTitle">Add a marketing executive</summary>
+  <form id="exeForm" autocomplete="off"><input type="hidden" name="id">
+   <div class="grid">
+    <label>Name<input name="name" required></label>
+    <label>Phone<input name="phone" type="tel"></label>
+    <label>Email<input name="email" type="email"></label>
+    <label>Area / region<input name="region"></label>
+   </div>
+   <div class="acts"><button type="submit">Save executive</button><button type="button" class="ghost" data-reset="exe">Clear</button><span class="err" id="exeErr"></span></div>
+  </form>
+ </details>
+ <div class="scroll"><table class="stack" id="tExe"></table></div>
+</section>
+
+</div></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const S={execs:{},customers:{},invoices:{},payments:{}};
+let sb=null,R=[],me=null,meId=null,view='summary';
+const names={},pending=new Set(),editing={};
+const nm=e=>e?String(e).split('@')[0]:'';
+const when=s=>{if(!s)return'';const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+const byLine=o=>o&&o.updatedBy?`<div class="by">${o.createdAt&&o.createdAt!==o.updatedAt?'Changed':'Entered'} by ${esc(nm(o.updatedBy)||'…')} · ${esc(when(o.updatedAt))}</div>`:'';
+const loaded=new Set();
+const B=['Not due','1–30','31–60','61–90','90+'];
+const BC=['#9aa5b1','#ffd84a','#f39c35','#e0533d','#9b1c1c'];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
+const m2=n=>Math.round((+n||0)*100)/100;
+const money=n=>(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fd=s=>s?pd(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const byName=o=>Object.entries(o).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name)));
+let asAt=today();
+$('#asat').value=asAt;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+
+function compute(){
+ const paid={};
+ for(const p of Object.values(S.payments)){if(p.date&&p.date>asAt)continue;paid[p.invId]=(paid[p.invId]||0)+(+p.amount||0)}
+ const cnt={};for(const v of Object.values(S.invoices)){const k=String(v.no).toLowerCase();cnt[k]=(cnt[k]||0)+1}
+ return Object.entries(S.invoices).filter(([,v])=>!v.date||v.date<=asAt).map(([id,v])=>{
+  const c=S.customers[v.custId]||{};const cd=c.creditDays===''||c.creditDays==null?30:+c.creditDays;
+  const due=v.date?addDays(v.date,cd):'';const col=m2(paid[id]);const out=m2((+v.value||0)-col);
+  const past=out>0&&due?Math.max(0,diff(asAt,due)):0;
+  const status=out<0?'Over-collected':out===0?'Paid':(due&&asAt>due?'Overdue':'Current');
+  const bucket=out<=0?'':past===0?B[0]:past<=30?B[1]:past<=60?B[2]:past<=90?B[3]:B[4];
+  return{id,...v,dup:cnt[String(v.no).toLowerCase()]>1,cust:c.name||'(removed customer)',execId:c.execId||'',exec:S.execs[c.execId]?.name||'Unassigned',due,col,out,past,status,bucket,od:status==='Overdue'?out:0};
+ }).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:String(b.no).localeCompare(String(a.no)));
+}
+const agg=rows=>{const a={inv:0,col:0,out:0,od:0,n:0,b:B.map(()=>0)};for(const r of rows){a.inv+=+r.value||0;a.col+=r.col;if(r.out>0){a.out+=r.out;a.b[B.indexOf(r.bucket)]+=r.out}a.od+=r.od;if(r.od>0)a.n++}return a};
+const mini=b=>{const t=b.reduce((x,y)=>x+y,0);return t>0?'<div class="mini">'+b.map((v,i)=>`<span style="width:${v/t*100}%;background:${BC[i]}"></span>`).join('')+'</div>':''};
+
+function opts(sel,entries,first,keep){const v=keep??sel.value;sel.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+entries.map(([id,x])=>`<option value="${esc(id)}">${esc(x)}</option>`).join('');if([...sel.options].some(o=>o.value===v))sel.value=v}
+
+function renderSummary(){
+ const a=agg(R);
+ $('#sOut').textContent='$'+money(a.out);
+ $('#sOutSub').innerHTML=a.out>0?`<b>$${money(a.od)}</b> of it is overdue, on ${a.n} invoice${a.n===1?'':'s'}. As at ${esc(fd(asAt))}.`:`Nothing outstanding as at ${esc(fd(asAt))}.`;
+ $('#sBar').innerHTML=a.out>0?a.b.map((v,i)=>`<span title="${B[i]}: $${money(v)}" style="width:${v/a.out*100}%;background:${BC[i]}"></span>`).join(''):'';
+ $('#sLeg').innerHTML=a.b.map((v,i)=>`<div><i style="background:${BC[i]}"></i>${i?B[i]+' days':B[i]}<b>$${money(v)}</b></div>`).join('');
+ const rate=a.inv?a.col/a.inv*100:0;
+ const custOd=new Set(R.filter(r=>r.od>0).map(r=>r.custId)).size;
+ $('#sKpi').innerHTML=[['Total invoiced','$'+money(a.inv)],['Total collected','$'+money(a.col)],['Collection rate',rate.toFixed(1)+'%'],['Customers with overdue',custOd+' of '+Object.keys(S.customers).length]].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+ const cr=byName(S.customers).map(([id,c])=>({id,c,a:agg(R.filter(r=>r.custId===id))})).sort((x,y)=>y.a.out-x.a.out);
+ $('#sCust').innerHTML='<thead><tr><th>Customer</th><th>Executive</th><th class="num">Invoiced</th><th class="num">Collected</th><th class="num">Outstanding</th><th>Aging</th><th class="num">Overdue</th></tr></thead><tbody>'+
+  (cr.length?cr.map(({id,c,a})=>`<tr><td><a href="#statement" data-st="${esc(id)}">${esc(c.name)}</a></td><td>${esc(S.execs[c.execId]?.name||'Unassigned')}</td><td class="num">${money(a.inv)}</td><td class="num">${money(a.col)}</td><td class="num"><b>${money(a.out)}</b></td><td>${mini(a.b)}</td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">No customers yet.</td></tr>')+
+  `</tbody><tfoot><tr><td>Total</td><td></td><td class="num">${money(a.inv)}</td><td class="num">${money(a.col)}</td><td class="num">${money(a.out)}</td><td></td><td class="num">${money(a.od)}</td></tr></tfoot>`;
+ const ex=[...byName(S.execs),['',{name:'Unassigned'}]].map(([id,e])=>({e,n:Object.values(S.customers).filter(c=>(c.execId||'')===id).length,a:agg(R.filter(r=>r.execId===id))})).filter(x=>x.n||x.a.inv);
+ const fe=[...Object.entries(S.invoices).map(([id,v])=>({t:'Invoice',o:v,txt:`${v.no} · ${S.customers[v.custId]?.name||''} · $${money(v.value)}`})),
+  ...Object.entries(S.payments).map(([id,p])=>({t:'Payment',o:p,txt:`$${money(p.amount)} on ${S.invoices[p.invId]?.no||'?'} · ${S.customers[S.invoices[p.invId]?.custId]?.name||''}`}))]
+  .filter(x=>x.o.updatedAt).sort((a,b)=>a.o.updatedAt<b.o.updatedAt?1:-1).slice(0,10);
+ $('#feed').innerHTML=fe.length?fe.map(x=>`<li><span><b>${x.t}</b> ${esc(x.txt)}</span><span class="by" style="font-size:13px">${x.o.createdAt!==x.o.updatedAt?'changed':'entered'} by ${esc(nm(x.o.updatedBy)||'…')} · ${esc(when(x.o.updatedAt))}</span></li>`).join(''):'<li class="muted">New entries will appear here with who made them.</li>';
+ $('#sExec').innerHTML='<thead><tr><th>Executive</th><th class="num">Customers</th><th class="num">Invoiced</th><th class="num">Collected</th><th class="num">Outstanding</th><th class="num">Overdue</th></tr></thead><tbody>'+
+  ex.map(({e,n,a})=>`<tr><td>${esc(e.name)}</td><td class="num">${n}</td><td class="num">${money(a.inv)}</td><td class="num">${money(a.col)}</td><td class="num"><b>${money(a.out)}</b></td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td></tr>`).join('')+'</tbody>';
+}
+
+function renderInvoices(){
+ const q=$('#fInvQ').value.trim().toLowerCase(),c=$('#fInvC').value,s=$('#fInvS').value;
+ const rows=R.filter(r=>(!c||r.custId===c)&&(!s||r.status===s)&&(!q||(r.no+' '+r.cust+' '+(r.comm||'')+' '+(r.pi||'')).toLowerCase().includes(q)));
+ const hidden=Object.keys(S.invoices).length-R.length;
+ $('#tInv').innerHTML='<thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th class="num">Value</th><th class="num">Collected</th><th class="num">Outstanding</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>'+
+  (rows.length?rows.map(r=>`<tr><td>${esc(fd(r.date))}</td><td><b>${esc(r.no)}</b>${r.dup?'<span class="warn" title="Another invoice has the same number">Duplicate no.</span>':''}${r.comm?`<div class="muted" style="font-size:13px">${esc(r.comm)}</div>`:''}${byLine(S.invoices[r.id])}</td><td>${esc(r.cust)}<div class="muted" style="font-size:13px">${esc(r.exec)}</div></td><td class="num">${money(r.value)}</td><td class="num">${money(r.col)}</td><td class="num"><b>${money(r.out)}</b></td><td>${esc(fd(r.due))}${r.past?`<div class="red" style="font-size:13px">${r.past} days late</div>`:''}</td><td><span class="pill ${r.status}">${r.status}</span></td><td><div class="rowacts">${r.out>0?`<button class="sm" data-pay="${esc(r.id)}">Pay</button>`:''}<button class="ghost sm" data-ei="${esc(r.id)}">Edit</button><button class="danger sm" data-di="${esc(r.id)}">Delete</button></div></td></tr>`).join(''):`<tr><td colspan="9"><div class="empty">No invoices match.</div></td></tr>`)+'</tbody>'+
+  (hidden>0?`<tfoot><tr><td colspan="9" class="muted" style="font-weight:400">${hidden} invoice(s) dated after ${esc(fd(asAt))} are hidden. Change the "As at" date to see them.</td></tr></tfoot>`:'');
+}
+
+function renderCollections(){
+ const q=$('#fColQ').value.trim().toLowerCase(),c=$('#fColC').value;
+ const rows=Object.entries(S.payments).map(([id,p])=>{const i=S.invoices[p.invId]||{};const cu=S.customers[i.custId]||{};return{id,...p,no:i.no||'(removed invoice)',cust:cu.name||'',custId:i.custId}})
+  .filter(r=>(!c||r.custId===c)&&(!q||(r.no+' '+r.cust+' '+(r.ref||'')).toLowerCase().includes(q))).sort((a,b)=>a.date<b.date?1:-1);
+ const tot=rows.reduce((s,r)=>s+(+r.amount||0),0);
+ $('#tCol').innerHTML='<thead><tr><th>Date</th><th>Customer</th><th>Invoice</th><th class="num">Amount</th><th>Method</th><th>Reference / remarks</th><th></th></tr></thead><tbody>'+
+  (rows.length?rows.map(r=>`<tr><td>${esc(fd(r.date))}</td><td>${esc(r.cust)}</td><td>${esc(r.no)}</td><td class="num"><b>${money(r.amount)}</b></td><td>${esc(r.method)}</td><td>${esc([r.ref,r.remarks].filter(Boolean).join(' · '))}${byLine(S.payments[r.id])}</td><td><div class="rowacts"><button class="ghost sm" data-ec="${esc(r.id)}">Edit</button><button class="danger sm" data-dc="${esc(r.id)}">Delete</button></div></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">No payments recorded yet.</div></td></tr>`)+
+  `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="num">${money(tot)}</td><td colspan="3"></td></tr></tfoot>`;
+}
+
+function odRows(){const e=$('#fOdE').value;return R.filter(r=>r.od>0&&(e===''||(e==='-'?!r.execId:r.execId===e))).sort((a,b)=>b.past-a.past)}
+function renderOverdue(){
+ const rows=odRows(),a=agg(rows);
+ $('#odKpi').innerHTML=[['Total overdue','$'+money(a.od)],['Invoices',rows.length],['Customers',new Set(rows.map(r=>r.custId)).size],['Over 90 days','$'+money(a.b[4])]].map(([l,v],i)=>`<div class="kpi"><div class="l">${l}</div><div class="v" ${i===0?'style="color:var(--r)"':''}>${v}</div></div>`).join('');
+ $('#tOd').innerHTML='<thead><tr><th>Customer</th><th>Executive</th><th>Invoice</th><th>Invoice date</th><th>Due date</th><th class="num">Value</th><th class="num">Outstanding</th><th class="num">Days late</th><th>Aging</th></tr></thead><tbody>'+
+  (rows.length?rows.map(r=>`<tr><td>${esc(r.cust)}</td><td>${esc(r.exec)}</td><td><b>${esc(r.no)}</b></td><td>${esc(fd(r.date))}</td><td>${esc(fd(r.due))}</td><td class="num">${money(r.value)}</td><td class="num red">${money(r.out)}</td><td class="num">${r.past}</td><td><span class="pill" style="background:${BC[B.indexOf(r.bucket)]};color:${B.indexOf(r.bucket)>2?'#fff':'#101418'}">${r.bucket} days</span></td></tr>`).join(''):`<tr><td colspan="9"><div class="empty">No overdue invoices. Well done.</div></td></tr>`)+'</tbody>';
+ const n=R.filter(r=>r.od>0).length;$('#odCt').hidden=!n;$('#odCt').textContent=n;
+}
+
+function stRows(){const id=$('#stC').value;return R.filter(r=>r.custId===id&&(!$('#stOpen').checked||r.out>0)).sort((a,b)=>a.date<b.date?-1:1)}
+function renderStatement(){
+ const id=$('#stC').value,c=S.customers[id];
+ if(!c){$('#stBody').innerHTML='<div class="empty">Add a customer first.</div>';return}
+ const rows=stRows(),a=agg(R.filter(r=>r.custId===id));
+ $('#stBody').innerHTML=`<div class="card" style="margin-top:6px"><div class="muted" style="font-size:14px">Naturub Egypt Accessories (Pvt) Ltd</div><h2 style="margin:4px 0 2px">Debtors outstanding statement</h2><div>As at <b>${esc(fd(asAt))}</b> · Customer <b>${esc(c.name)}</b> · Executive ${esc(S.execs[c.execId]?.name||'Unassigned')} · Credit ${esc(c.creditDays??30)} days</div>
+ <div class="sthead">${[['Invoiced',a.inv],['Collected',a.col],['Outstanding',a.out],['Overdue',a.od]].map(([l,v],i)=>`<div class="kpi"><div class="l">${l}</div><div class="v" ${i===3&&v>0?'style="color:var(--r)"':''}>$${money(v)}</div></div>`).join('')}</div>
+ <div class="leg" style="margin-bottom:16px">${a.b.map((v,i)=>`<div><i style="background:${BC[i]}"></i>${i?B[i]+' days':B[i]}<b>$${money(v)}</b></div>`).join('')}</div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Invoice</th><th>Commercial inv</th><th>Proforma inv</th><th class="num">Qty (MTS)</th><th class="num">Value</th><th class="num">Collected</th><th class="num">Outstanding</th><th>Due</th><th>Status</th><th>Remarks</th></tr></thead><tbody>
+ ${rows.length?rows.map(r=>`<tr><td>${esc(fd(r.date))}</td><td><b>${esc(r.no)}</b></td><td>${esc(r.comm)}</td><td>${esc(r.pi)}</td><td class="num">${r.qty?(+r.qty).toLocaleString('en-US'):''}</td><td class="num">${money(r.value)}</td><td class="num">${money(r.col)}</td><td class="num"><b>${money(r.out)}</b></td><td>${esc(fd(r.due))}</td><td><span class="pill ${r.status}">${r.status}</span>${r.past?`<div class="red" style="font-size:12px">${r.past} days late</div>`:''}</td><td style="font-size:13px">${esc(r.remarks)}</td></tr>`).join(''):'<tr><td colspan="11" class="muted">No invoices for this customer.</td></tr>'}
+ </tbody></table></div></div>`;
+}
+
+function renderCustomers(){
+ const rows=byName(S.customers);
+ $('#tCus').innerHTML='<thead><tr><th>Code</th><th>Customer</th><th>Executive</th><th>Contact</th><th class="num">Credit days</th><th>Status</th><th class="num">Outstanding</th><th class="num">Overdue</th><th></th></tr></thead><tbody>'+
+  (rows.length?rows.map(([id,c])=>{const a=agg(R.filter(r=>r.custId===id));return`<tr><td>${esc(c.code)}</td><td><b>${esc(c.name)}</b></td><td>${c.execId&&S.execs[c.execId]?esc(S.execs[c.execId].name):'<span class="red">Unassigned</span>'}</td><td>${esc([c.contact,c.phone,c.email].filter(Boolean).join(' · '))}</td><td class="num">${esc(c.creditDays??30)}</td><td>${esc(c.status||'Active')}</td><td class="num">${money(a.out)}</td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td><td><div class="rowacts"><button class="ghost sm" data-eu="${esc(id)}">Edit</button><button class="danger sm" data-du="${esc(id)}">Delete</button></div></td></tr>`}).join(''):'<tr><td colspan="9"><div class="empty">No customers yet. Add your first one above.</div></td></tr>')+'</tbody>';
+}
+function renderExecs(){
+ const rows=byName(S.execs);
+ $('#tExe').innerHTML='<thead><tr><th>Name</th><th>Contact</th><th>Region</th><th class="num">Customers</th><th class="num">Outstanding</th><th class="num">Overdue</th><th></th></tr></thead><tbody>'+
+  (rows.length?rows.map(([id,e])=>{const a=agg(R.filter(r=>r.execId===id));const n=Object.values(S.customers).filter(c=>c.execId===id).length;return`<tr><td><b>${esc(e.name)}</b></td><td>${esc([e.phone,e.email].filter(Boolean).join(' · '))}</td><td>${esc(e.region)}</td><td class="num">${n}</td><td class="num">${money(a.out)}</td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td><td><div class="rowacts"><button class="ghost sm" data-ee="${esc(id)}">Edit</button><button class="danger sm" data-de="${esc(id)}">Delete</button></div></td></tr>`}).join(''):'<tr><td colspan="7"><div class="empty">No executives yet.</div></td></tr>')+'</tbody>';
+}
+
+function fillSelects(){
+ const cu=byName(S.customers).map(([id,c])=>[id,c.name]);
+ opts($('#invForm').custId,cu,'Choose customer…');opts($('#fInvC'),cu,'All customers');opts($('#fColC'),cu,'All customers');
+ opts($('#stC'),cu,null);if(!$('#stC').value&&cu.length)$('#stC').value=cu[0][0];
+ const ex=byName(S.execs).map(([id,e])=>[id,e.name]);
+ opts($('#cusForm').execId,ex,'Unassigned');opts($('#fOdE'),[...ex,['-','Unassigned']],'All executives');
+ fillInvSelect();
+}
+function fillInvSelect(keep){
+ const f=$('#colForm'),cur=keep??f.invId.value;
+ const open=R.filter(r=>r.out>0||r.id===cur).sort((a,b)=>a.cust.localeCompare(b.cust)||(a.date<b.date?-1:1));
+ opts(f.invId,open.map(r=>[r.id,`${r.no} · ${r.cust} · balance ${money(r.out)}`]),'Choose an unpaid invoice…',cur);
+ showBal();
+}
+function showBal(){const f=$('#colForm'),r=R.find(x=>x.id===f.invId.value);$('#colBal').textContent=r?`Balance on ${r.no}: $${money(r.out)}`:''}
+
+function render(){
+ R=compute();fillSelects();
+ for(const k in editing){const m=conflict(k,editing[k].id);if(m)$('#'+k+'Err').textContent=m}
+ renderSummary();renderInvoices();renderCollections();renderOverdue();renderStatement();renderCustomers();renderExecs();
+}
+
+/* routing */
+const views=['summary','invoices','collections','overdue','statement','customers','executives'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'summary';view=v;for(const x of views)$('#v-'+x).classList.toggle('on',x===v);if(window.__pres)window.__pres(v);document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);route();
+
+/* saving */
+const COLS={inv:'invoices',col:'payments',cus:'customers',exe:'execs'};
+function conflict(k,id){if(!id)return'';const ed=editing[k],cur=S[COLS[k]][id];
+ if(!cur)return'Someone deleted this record while you were editing it. Click Clear to start again.';
+ if(ed&&ed.id===id&&(cur.updatedAt||'')!==ed.at)return`${nm(cur.updatedBy)||'Someone'} changed this record at ${when(cur.updatedAt)} while you were editing. Click Edit on it again to load the latest version.`;return''}
+const snake=k=>k.replace(/[A-Z]/g,c=>'_'+c.toLowerCase()),camel=k=>k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());
+const fromDb=r=>{const o={};for(const k in r){let v=r[k];if((k==='created_at'||k==='updated_at')&&v)v=new Date(v).toISOString();o[camel(k)]=v??''}return o};
+const toDb=o=>{const r={};for(const k in o)r[snake(k)]=o[k]===''?null:o[k];return r};
+async function put(col,id,data){if(!sb){toast('Not connected, so nothing can be saved.');return false}
+ const prev=S[col][id],now=new Date().toISOString();
+ const doc={...data,createdBy:prev?.createdBy||meId||'',createdAt:prev?.createdAt||now,updatedBy:meId||'',updatedAt:now};
+ const{error}=await sb.from(col).upsert({id,...toDb(doc)});
+ if(error){toast(error.code==='23505'?'That number or name is already used by another record.':'Could not save: '+error.message);return false}
+ S[col][id]={...doc};render();return true}
+async function del(col,id){if(!sb)return toast('Not connected.');const{error}=await sb.from(col).delete().eq('id',id);
+ if(error)return toast(error.code==='23503'?'Cannot delete: other records still use this one.':'Could not delete: '+error.message);delete S[col][id];render();toast('Deleted')}
+const formData=f=>{const o={};for(const el of f.elements)if(el.name)o[el.name]=el.value.trim();return o};
+function resetForm(k){const f=$('#'+k+'Form');f.reset();f.id.value='';$('#'+k+'Err').textContent='';delete editing[k];
+ const t={inv:'New invoice',col:'Record a payment',cus:'Add a customer',exe:'Add a marketing executive'}[k];$('#'+k+'Title').textContent=t;
+ if(k==='inv'||k==='col')f.date.value=today();if(k==='col'){fillInvSelect('')}}
+function loadForm(k,id,obj){const f=$('#'+k+'Form');resetForm(k);f.id.value=id;editing[k]={id,at:S[COLS[k]][id]?.updatedAt||''};for(const el of f.elements)if(el.name&&el.name!=='id'&&obj[el.name]!=null)el.value=obj[el.name];
+ $('#'+k+'Title').textContent='Editing';$('#'+k+'Card').open=true;$('#'+k+'Card').scrollIntoView({behavior:'smooth',block:'start'})}
+document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>resetForm(b.dataset.reset)));
+
+$('#invForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=formData(f),err=$('#invErr');const cf=conflict('inv',d.id);if(cf)return err.textContent=cf;
+ const dup=Object.entries(S.invoices).find(([id,v])=>id!==d.id&&String(v.no).toLowerCase()===d.no.toLowerCase());
+ if(dup)return err.textContent=`Invoice ${d.no} is already entered.`;
+ if(!S.customers[d.custId])return err.textContent='Choose a customer.';
+ const id=d.id||uid();delete d.id;d.value=m2(d.value);d.qty=d.qty===''?'':+d.qty;
+ if(await put('invoices',id,d)){toast('Invoice '+d.no+' saved');resetForm('inv')}});
+$('#colForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=formData(f),err=$('#colErr');const cf=conflict('col',d.id);if(cf)return err.textContent=cf;
+ const r=R.find(x=>x.id===d.invId);if(!S.invoices[d.invId])return err.textContent='Choose an invoice.';
+ const prev=d.id&&S.payments[d.id]?+S.payments[d.id].amount:0;const bal=r?m2(r.out+prev):+S.invoices[d.invId].value;
+ if(+d.amount>bal+0.004)return err.textContent=`That is more than the balance of $${money(bal)}.`;
+ const id=d.id||uid();delete d.id;d.amount=m2(d.amount);
+ if(await put('payments',id,d)){toast('Payment saved');resetForm('col')}});
+$('#colForm').invId.addEventListener('change',()=>{showBal();const r=R.find(x=>x.id===$('#colForm').invId.value);if(r&&!$('#colForm').amount.value)$('#colForm').amount.value=r.out.toFixed(2)});
+$('#cusForm').addEventListener('submit',async e=>{e.preventDefault();const d=formData(e.target);const cf=conflict('cus',d.id);if(cf)return $('#cusErr').textContent=cf;
+ if(Object.entries(S.customers).some(([id,c])=>id!==d.id&&String(c.name).toLowerCase()===d.name.toLowerCase()))return $('#cusErr').textContent='A customer with this name already exists.';
+ const id=d.id||uid();delete d.id;d.creditDays=d.creditDays===''?30:+d.creditDays;
+ if(await put('customers',id,d)){toast('Customer saved');resetForm('cus')}});
+$('#exeForm').addEventListener('submit',async e=>{e.preventDefault();const d=formData(e.target);const cf=conflict('exe',d.id);if(cf)return $('#exeErr').textContent=cf;
+ if(Object.entries(S.execs).some(([id,x])=>id!==d.id&&String(x.name).toLowerCase()===d.name.toLowerCase()))return $('#exeErr').textContent='This executive already exists.';
+ const id=d.id||uid();delete d.id;if(await put('execs',id,d)){toast('Executive saved');resetForm('exe')}});
+
+function confirmBtn(b,fn){if(b.dataset.arm){fn();return}b.dataset.arm=1;const t=b.textContent;b.textContent='Confirm';setTimeout(()=>{if(b.isConnected){b.textContent=t;delete b.dataset.arm}},3000)}
+document.addEventListener('click',e=>{const b=e.target.closest('button,a[data-st]');if(!b)return;const D=b.dataset;
+ if(D.st){$('#stC').value=D.st;renderStatement();return}
+ if(D.pay){location.hash='#collections';resetForm('col');fillInvSelect(D.pay);const r=R.find(x=>x.id===D.pay);if(r)$('#colForm').amount.value=r.out.toFixed(2);setTimeout(()=>$('#colForm').amount.focus(),50);return}
+ if(D.ei)return loadForm('inv',D.ei,S.invoices[D.ei]);
+ if(D.ec){const p=S.payments[D.ec];loadForm('col',D.ec,{});fillInvSelect(p.invId);for(const k of['date','amount','method','ref','remarks'])if(p[k]!=null)$('#colForm')[k].value=p[k];$('#colTitle').textContent='Editing';return}
+ if(D.eu)return loadForm('cus',D.eu,S.customers[D.eu]);
+ if(D.ee)return loadForm('exe',D.ee,S.execs[D.ee]);
+ if(D.di){if(Object.values(S.payments).some(p=>p.invId===D.di))return toast('Delete this invoice\'s payments first.');return confirmBtn(b,()=>del('invoices',D.di))}
+ if(D.dc)return confirmBtn(b,()=>del('payments',D.dc));
+ if(D.du){if(Object.values(S.invoices).some(v=>v.custId===D.du))return toast('This customer has invoices. Set them to Inactive instead.');return confirmBtn(b,()=>del('customers',D.du))}
+ if(D.de){if(Object.values(S.customers).some(c=>c.execId===D.de))return toast('Reassign this executive\'s customers first.');return confirmBtn(b,()=>del('execs',D.de))}
+});
+['#fInvQ','#fInvC','#fInvS'].forEach(s=>$(s).addEventListener('input',renderInvoices));
+['#fColQ','#fColC'].forEach(s=>$(s).addEventListener('input',renderCollections));
+$('#fOdE').addEventListener('input',renderOverdue);
+$('#stC').addEventListener('input',renderStatement);$('#stOpen').addEventListener('input',renderStatement);
+$('#asat').addEventListener('change',()=>{asAt=$('#asat').value||today();$('#asat').value=asAt;render()});
+$('#todayBtn').addEventListener('click',()=>{asAt=today();$('#asat').value=asAt;render()});
+
+/* export */
+const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+function stTable(){const c=S.customers[$('#stC').value]||{};return[['Debtors outstanding statement as at '+fd(asAt)],['Customer',c.name],[],['Date','Invoice','Commercial inv','Proforma inv','Qty (MTS)','Value','Collected','Outstanding','Due','Status','Days late','Remarks'],...stRows().map(r=>[fd(r.date),r.no,r.comm,r.pi,r.qty,m2(r.value).toFixed(2),r.col.toFixed(2),r.out.toFixed(2),fd(r.due),r.status,r.past||'',r.remarks])]}
+$('#stCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(stTable().map(r=>r.join('\t')).join('\n'));toast('Statement copied. Paste it into Excel or an email.')}catch{toast('Copy was blocked by the browser.')}});
+function save(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+data],{type:'text/csv'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+$('#stCsv').addEventListener('click',()=>{const c=S.customers[$('#stC').value];save(`Statement ${c?.name||''} ${asAt}.csv`,csv(stTable()))});
+$('#odCsv').addEventListener('click',()=>save(`Overdue ${asAt}.csv`,csv([['Customer','Executive','Invoice','Invoice date','Due date','Value','Outstanding','Days late','Aging'],...odRows().map(r=>[r.cust,r.exec,r.no,r.date,r.due,m2(r.value).toFixed(2),r.out.toFixed(2),r.past,r.bucket])])));
+
+render();
+
+/* connect */
+const VN={summary:'Summary',invoices:'Invoices',collections:'Collections',overdue:'Overdue',statement:'Statement',customers:'Customers',executives:'Executives'};
+const CFG=window.APP_CONFIG||{};let presCh=null,down=false;
+function drawPeers(){if(!presCh)return;const st=presCh.presenceState(),ppl={};for(const k in st){const m=st[k]&&st[k][st[k].length-1];if(m)ppl[k]=m}
+ const keys=Object.keys(ppl).sort((a,b)=>(b===meId)-(a===meId));
+ $('#peers').replaceChildren(...keys.map(k=>{const p=ppl[k],c=document.createElement('span');c.className='chip';const av=document.createElement('b');av.className='av';av.textContent=String(k||'?')[0].toUpperCase();
+  const n=document.createElement('span');n.textContent=k===meId?'You':nm(k);c.append(av,n);if(VN[p.view]){const s=document.createElement('small');s.textContent=VN[p.view];c.append(s)}return c}));
+ if(!down)$('#status').textContent=keys.length>1?`Live · ${keys.length} people working now · every save appears on all screens instantly`:'Live · saves appear instantly on every computer that has this page open'}
+window.__pres=v=>{if(presCh&&me)presCh.track({view:v}).catch(()=>{})};
+async function fetchAll(t){let out=[],from=0;for(;;){const{data,error}=await sb.from(t).select('*').range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out;from+=1000}}
+async function loadAll(){const next={};for(const t of Object.keys(S)){const rows=await fetchAll(t);next[t]={};rows.forEach(r=>next[t][r.id]=fromDb(r));loaded.add(t)}Object.assign(S,next);render()}
+async function start(session){
+ me={email:session.user.email};meId=me.email;
+ $('#login').hidden=true;$('#app').hidden=false;$('#who').textContent=me.email;
+ const st=$('#status'),dot=$('#dot');st.textContent='Loading your data…';
+ try{await loadAll();dot.className='dot on';drawPeers();st.textContent='Live · saves appear instantly on every computer that has this page open'}
+ catch(e){dot.className='dot off';st.textContent='Could not load data: '+(e.message||e)+'. Check config.js and that schema.sql was run.';return}
+ sb.channel('db-changes').on('postgres_changes',{event:'*',schema:'public'},p=>{const t=p.table;if(!S[t])return;if(p.eventType==='DELETE'){if(p.old&&p.old.id)delete S[t][p.old.id]}else S[t][p.new.id]=fromDb(p.new);render()})
+  .subscribe(s=>{if(s==='SUBSCRIBED'){dot.className='dot on';if(down){down=false;loadAll().catch(()=>{});drawPeers()}}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){down=true;dot.className='dot off';st.textContent='Live updates paused, reconnecting… Your saves still work.'}});
+ presCh=sb.channel('online',{config:{presence:{key:me.email}}});
+ presCh.on('presence',{event:'sync'},drawPeers).subscribe(s=>{if(s==='SUBSCRIBED')window.__pres(view)});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll().catch(()=>{})});
+}
+(async()=>{
+ const msg=$('#loginMsg');
+ if(!CFG.SUPABASE_URL||/YOUR-/.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY)){$('#login').hidden=false;msg.textContent='Setup is not finished: add your Supabase URL and key to config.js (see README step 5).';return}
+ if(!window.supabase){$('#login').hidden=false;msg.textContent='Could not load the database library. Check the internet connection and reload.';return}
+ sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+ const{data}=await sb.auth.getSession();
+ if(data.session)start(data.session);else $('#login').hidden=false;
+ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.reload()});
+})();
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,msg=$('#loginMsg');if(!sb)return;msg.textContent='Signing in…';
+ const{data,error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.password.value});
+ if(error){msg.textContent=/invalid/i.test(error.message)?'Wrong email or password.':error.message;return}msg.textContent='';start(data.session)});
+$('#logout').addEventListener('click',()=>sb&&sb.auth.signOut());
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=$('#pwMsg');if(f.p1.value!==f.p2.value)return m.textContent='The two passwords do not match.';
+ const{error}=await sb.auth.updateUser({password:f.p1.value});if(error)return m.textContent=error.message;f.reset();m.textContent='';f.closest('details').open=false;toast('Password changed')});
+$('#allCsv').addEventListener('click',()=>save(`All invoices ${asAt}.csv`,csv([['Invoice date','Invoice no','Commercial inv','Proforma inv','Customer','Executive','Qty (MTS)','Value','Collected','Outstanding','Due date','Status','Days late','Remarks'],...R.map(r=>[r.date,r.no,r.comm,r.pi,r.cust,r.exec,r.qty,m2(r.value).toFixed(2),r.col.toFixed(2),r.out.toFixed(2),r.due,r.status,r.past||'',r.remarks])])));
+$('#payCsv').addEventListener('click',()=>save(`All payments ${today()}.csv`,csv([['Payment date','Invoice no','Customer','Amount','Method','Reference','Remarks'],...Object.values(S.payments).sort((a,b)=>a.date<b.date?-1:1).map(p=>{const i=S.invoices[p.invId]||{};return[p.date,i.no,S.customers[i.custId]?.name,m2(p.amount).toFixed(2),p.method,p.ref,p.remarks]})])));
+}
+</script>
+</body>
+</html>
