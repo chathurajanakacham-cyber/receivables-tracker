@@ -218,7 +218,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
 {
@@ -469,14 +469,15 @@ async function start(session){
  const msg=$('#loginMsg');
  if(!CFG.SUPABASE_URL||/YOUR-/.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY)){$('#login').hidden=false;msg.textContent='Setup is not finished: add your Supabase URL and key to config.js (see README step 5).';return}
  if(!window.supabase){$('#login').hidden=false;msg.textContent='Could not load the database library. Check the internet connection and reload.';return}
- sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+ let base;try{base=new URL(String(CFG.SUPABASE_URL).trim()).origin}catch{$('#login').hidden=false;msg.textContent='The Supabase URL in config.js is not a valid web address.';return}
+ sb=window.supabase.createClient(base,String(CFG.SUPABASE_ANON_KEY).trim());
  const{data}=await sb.auth.getSession();
  if(data.session)start(data.session);else $('#login').hidden=false;
  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.reload()});
 })();
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,msg=$('#loginMsg');if(!sb)return;msg.textContent='Signing in…';
  const{data,error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.password.value});
- if(error){msg.textContent=/invalid/i.test(error.message)?'Wrong email or password.':error.message;return}msg.textContent='';start(data.session)});
+ if(error){const m=String(error.message||error);msg.textContent=/invalid login credentials/i.test(m)?'Wrong email or password. Check the user in Supabase → Authentication → Users.':/email not confirmed/i.test(m)?'This user is not confirmed yet. In Supabase, delete the user and create it again with "Auto Confirm User" ticked.':/api key|apikey|jwt/i.test(m)?'The key in config.js is not accepted. Copy the Publishable key again (Settings → API Keys).':/fetch|network/i.test(m)?'Cannot reach Supabase. Check the URL in config.js and your internet connection.':'Sign-in failed: '+m;return}msg.textContent='';start(data.session)});
 $('#logout').addEventListener('click',()=>sb&&sb.auth.signOut());
 $('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=$('#pwMsg');if(f.p1.value!==f.p2.value)return m.textContent='The two passwords do not match.';
  const{error}=await sb.auth.updateUser({password:f.p1.value});if(error)return m.textContent=error.message;f.reset();m.textContent='';f.closest('details').open=false;toast('Password changed')});
