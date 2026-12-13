@@ -139,7 +139,7 @@ textarea{min-height:88px;resize:vertical}
 <datalist id="dlShip"><option>D2D</option><option>EXW</option><option>BY SEA</option><option>BY AIR</option><option>COURIER</option><option>FOB</option><option>CIF</option><option>CNF</option><option>DAP</option></datalist>
 <datalist id="dlTerm"><option>CASH ON DELIVERY</option><option>AGAINST DELIVERY</option><option>ADVANCE PAYMENT</option><option>TT IN ADVANCE</option><option>30 DAYS CREDIT</option><option>45 DAYS CREDIT</option><option>60 DAYS CREDIT</option><option>90 DAYS CREDIT</option><option>LC AT SIGHT</option></datalist>
 <datalist id="dlPk"><option>BOXES</option><option>BAGS</option><option>CARTONS</option><option>ROLLS</option><option>PALLETS</option></datalist>
-<datalist id="dlRef"></datalist><datalist id="dlColor"></datalist><datalist id="dlDesc"></datalist><datalist id="dlCat"></datalist><datalist id="dlJob"><option>Marketing Executive</option><option>Marketing Manager</option><option>Finance Officer</option><option>Accountant</option><option>Store Keeper</option><option>General Manager</option><option>Production Manager</option></datalist>
+<datalist id="dlRef"></datalist><datalist id="dlColor"></datalist><datalist id="dlDesc"></datalist><datalist id="dlCat"></datalist><datalist id="dlJob"><option>Administrator</option><option>Managing Director</option><option>General Manager</option><option>System Administrator</option><option>Marketing Executive</option><option>Finance Manager</option><option>Stores Manager</option><option>Marketing Manager</option><option>Finance Officer</option><option>Accountant</option><option>Store Keeper</option><option>General Manager</option><option>Production Manager</option></datalist>
 
 <section class="view" id="v-summary">
  <div class="hero">
@@ -249,7 +249,17 @@ textarea{min-height:88px;resize:vertical}
   <div><h2>Marketing executive commission</h2><div class="muted">On each payment Finance accepted in the month. Days are counted from the invoice date to the receipt date.</div></div>
   <div class="filters" style="margin:0"><label class="muted" style="font-size:13px;font-weight:600">Month<input type="month" id="cmMonth"></label><select id="cmExec"></select><button class="ghost" id="xCom">Download (Excel)</button></div>
  </div>
- <div class="scroll" style="margin:10px 0 6px"><table id="cmRates" style="max-width:760px"></table></div>
+ <div class="hint" id="cmRateNote" style="margin-top:12px"></div>
+ <div class="scroll" style="margin:6px 0 6px"><table id="cmRates" style="max-width:760px"></table></div>
+ <details class="card" id="rtCard" data-perm="admin" style="margin-top:14px"><summary id="rtTitle">Change commission rates (administrator)</summary>
+  <form id="rtForm" autocomplete="off"><input type="hidden" name="id">
+   <p class="hint">New rates apply to payments with a receipt date on or after the "effective from" date. Earlier payments keep the rates that applied then. Use a minus rate for a penalty. Leave "up to days" empty on the last line to mean "and above".</p>
+   <div class="grid"><label>Effective from<input type="date" name="effectiveFrom" required></label><label class="two">Note (optional)<input name="note" placeholder="e.g. New policy from January"></label></div>
+   <div class="ed" id="rtRows"></div>
+   <div class="acts"><button type="submit">Save rates</button><button type="button" class="ghost" data-reset="rt">Clear</button><span class="err" id="rtErr"></span></div>
+  </form>
+  <h3 style="margin-top:20px">Rate history</h3><div class="scroll"><table class="stack" id="tRates"></table></div>
+ </details>
  <div class="kpis" id="cmKpi"></div>
  <div class="sec"><h2>Per executive</h2><div class="scroll"><table class="stack" id="cmSum"></table></div></div>
  <div class="sec"><h2>Payment by payment</h2><div class="scroll"><table class="stack" id="cmDet"></table></div></div>
@@ -318,9 +328,9 @@ textarea{min-height:88px;resize:vertical}
     <label class="two">Full name<input name="fullName" required></label>
     <label class="two">Email (used to log in)<input type="email" name="email" required></label>
     <label>Job title<input name="jobTitle" list="dlJob" required></label>
-    <label>Department<select name="department" required><option value="">Choose…</option><option>Marketing</option><option>Finance</option><option>Stores</option><option>Management</option><option>Production</option><option>Other</option><option>Administration</option></select></label>
+    <label>Department<select name="department" required><option value="">Choose…</option><option>Administration</option><option>Marketing</option><option>Finance</option><option>Stores</option><option>Management</option><option>Production</option><option>Other</option></select></label>
+    <label>Access<select name="access" required><option value="">Choose…</option><option value="admin">Administrator (full access)</option><option value="marketing">Marketing</option><option value="finance">Finance</option><option value="stores">Stores</option><option value="view">View only</option><option value="pending">Disabled (cannot log in)</option></select></label>
     <label>Linked marketing executive<select name="execId"></select></label>
-    <label>Status<select name="status"><option>Active</option><option>Disabled</option></select></label>
     <label class="two" id="usrPwL">Temporary password (8+ characters)<input type="text" name="password" minlength="8" autocomplete="off"></label>
    </div>
    <div class="hint" id="usrAccess"></div>
@@ -333,16 +343,30 @@ textarea{min-height:88px;resize:vertical}
   <tr><td><b>Finance</b></td><td>Accepting payment receipts</td></tr>
   <tr><td><b>Stores</b></td><td>Invoices made from PIs after the goods are sent</td></tr>
   <tr><td><b>Management, Production, Other</b></td><td>Nothing (view only)</td></tr>
-  <tr><td><b>Administration</b></td><td>Everything, including deleting records and managing profiles</td></tr>
- </tbody></table><p class="muted" style="font-size:14px">Everyone can log in and view every page. Only the administrator can delete.</p></div>
+  <tr><td><b>Administration</b></td><td>Everything: changing saved entries, deleting, clearing data, commission rates and profiles</td></tr>
+ </tbody></table><p class="muted" style="font-size:14px">Everyone can log in and view every page. Staff create new entries for their own department; <b>once an entry is confirmed and saved, only the administrator can change or delete it.</b> Choosing a department fills in its usual access; you can change the Access field if needed.</p></div>
  <h2>Staff profiles</h2>
  <div class="scroll" style="margin-top:10px"><table class="stack" id="tUsers"></table></div>
+ <div class="card sec" style="border-color:var(--r)" id="clrCard">
+  <h2>Clear entered data</h2>
+  <p class="muted" style="font-size:14px;margin:6px 0 0">Removes PIs and/or invoices for good, for example test entries. Deleting invoices also deletes their payments. Customers, executives and profiles are kept. Every deletion is recorded in History.</p>
+  <form id="clrForm" autocomplete="off"><div class="grid">
+   <label>What to clear<select name="what" required><option value="">Choose…</option><option value="pis">Proforma invoices (PIs) only</option><option value="invoices">Invoices and their payments</option><option value="both">PIs, invoices and their payments</option></select></label>
+   <label>From date (leave empty for all)<input type="date" name="from"></label>
+   <label>To date (leave empty for all)<input type="date" name="to"></label>
+   <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" name="resetNo" style="width:20px;min-height:20px"> Restart PI numbers at 0001 (only if no PIs are left)</label>
+  </div>
+  <div class="hint" id="clrCount"></div>
+  <div class="grid" id="clrConfirmBox" hidden><label class="two">Type DELETE to confirm<input name="typed" autocomplete="off"></label></div>
+  <div class="acts"><button type="button" class="ghost" id="clrBackup">Download backup first (Excel)</button><button type="submit" class="danger" id="clrGo" disabled>Clear the data</button><span class="err" id="clrErr"></span></div>
+  </form>
+ </div>
 </section>
 
 <section class="view" id="v-history">
  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:14px">
   <div><h2>Change history</h2><div class="muted">Every record added, changed or deleted, with who did it and what changed. Only the administrator sees this page.</div></div>
-  <div class="filters" style="margin:0"><select id="hT"><option value="">All records</option><option value="pis">PIs</option><option value="invoices">Invoices</option><option value="payments">Payments</option><option value="customers">Customers</option><option value="execs">Executives</option><option value="profiles">Profiles</option></select><input type="search" id="hQ" placeholder="Search person or number"><button class="ghost" id="hLoad">Refresh</button></div>
+  <div class="filters" style="margin:0"><select id="hT"><option value="">All records</option><option value="pis">PIs</option><option value="invoices">Invoices</option><option value="payments">Payments</option><option value="customers">Customers</option><option value="execs">Executives</option><option value="profiles">Profiles</option><option value="commission_rates">Commission rates</option></select><input type="search" id="hQ" placeholder="Search person or number"><button class="ghost" id="hLoad">Refresh</button></div>
  </div>
  <div class="scroll"><table class="stack" id="tHist"></table></div>
 </section>
@@ -387,7 +411,7 @@ dialog::backdrop{background:rgba(16,20,24,.55)}
  .sheet{box-shadow:none;margin:0;width:210mm;min-height:0}
 }
 </style>
-<dialog id="cfm"><div class="dlg"><h2 id="cfmT">Please check before saving</h2><div class="muted" style="font-size:14px">Check every detail. Click <b>Confirm and save</b> only if it is all correct.</div><div id="cfmB"></div><div class="acts"><button type="button" id="cfmOk">Confirm and save</button><button type="button" class="ghost" id="cfmBack">Go back and edit</button></div></div></dialog>
+<dialog id="cfm"><div class="dlg"><h2 id="cfmT">Please check before saving</h2><div class="muted" style="font-size:14px">Check every detail. Click <b>Confirm and save</b> only if it is all correct.</div><div id="cfmB"></div><div class="note" id="cfmLock" style="margin:14px 0 0" hidden>After you confirm, <b>only the administrator can change this entry</b>. Please check carefully.</div><div class="acts"><button type="button" id="cfmOk">Confirm and save</button><button type="button" class="ghost" id="cfmBack">Go back and edit</button></div></div></dialog>
 <dialog id="pwd"><form class="dlg" id="pwdForm"><h2>Set a new password</h2><p class="muted" id="pwdWho" style="font-size:14px"></p><label class="muted" style="font-size:13px;font-weight:600;display:grid;gap:4px">New password (8+ characters)<input type="text" name="p" minlength="8" required autocomplete="off"></label><div class="acts"><button type="submit">Save password</button><button type="button" class="ghost" id="pwdBack">Cancel</button><span class="err" id="pwdErr"></span></div></form></dialog>
 <div id="doc" hidden><div class="doctools"><button class="pri" id="docPrint" type="button">Print / Save as PDF</button><button type="button" id="docClose">Close</button></div><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -397,7 +421,7 @@ dialog::backdrop{background:rgba(16,20,24,.55)}
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const S={execs:{},customers:{},invoices:{},payments:{},pis:{},profiles:{}};
+const S={execs:{},customers:{},invoices:{},payments:{},pis:{},profiles:{},commission_rates:{}};
 let sb=null,R=[],me=null,meId=null,view='summary',role='pending',myUid='',HIST=[];
 const editing={};
 const CFG=window.APP_CONFIG||{};
@@ -460,11 +484,13 @@ const mini=b=>{const t=b.reduce((x,y)=>x+y,0);return t>0?'<div class="mini">'+b.
 function opts(sel,entries,first,keep){const v=keep??sel.value;sel.innerHTML=(first!=null?`<option value="">${esc(first)}</option>`:'')+entries.map(([id,x])=>`<option value="${esc(id)}">${esc(x)}</option>`).join('');if([...sel.options].some(o=>o.value===v))sel.value=v}
 
 /* ---------- commission ---------- */
-function rateFor(days){for(const[max,r]of CRATES)if(max==null||days<=max)return +r;return 0}
-function bracketOf(days){let lo=0;for(const[max]of CRATES){if(max==null)return`Over ${lo-1} days`;if(days<=max)return`${lo}–${max} days`;lo=max+1}return''}
+function rateVersion(date){const d=date||today();const vs=Object.entries(S.commission_rates).filter(([,v])=>v.effectiveFrom&&v.effectiveFrom<=d&&Array.isArray(v.rates)&&v.rates.length).sort((a,b)=>a[1].effectiveFrom<b[1].effectiveFrom?1:-1);return vs.length?{id:vs[0][0],...vs[0][1]}:{id:'',effectiveFrom:'',rates:CRATES,note:'Default rates from config.js'}}
+const ratesAt=date=>rateVersion(date).rates;
+function rateFor(days,date){for(const[max,r]of ratesAt(date))if(max==null||max===''||days<=max)return +r;return 0}
+function bracketOf(days,rates){let lo=0;for(const[max]of(rates||ratesAt())){if(max==null||max==='')return`Over ${lo-1} days`;if(days<=max)return`${lo}–${max} days`;lo=+max+1}return''}
 function payRow(id,p){const inv=S.invoices[p.invId]||{},c=S.customers[inv.custId]||{},execId=p.execId||c.execId||'';
- const days=inv.date&&p.date?Math.max(0,diff(p.date,inv.date)):0,excl=p.method==='Credit Note',rate=excl?0:rateFor(days);
- return{id,date:p.date,amount:+p.amount||0,inv,invNo:inv.no||'',invDate:inv.date||'',cust:c.name||'',execId,exec:S.execs[execId]?.name||'Unassigned',days,rate,bracket:excl?'Credit note (no commission)':bracketOf(days),comm:m2((+p.amount||0)*rate/100),method:p.method,ref:p.ref,remarks:p.remarks,by:p.updatedBy}}
+ const days=inv.date&&p.date?Math.max(0,diff(p.date,inv.date)):0,excl=p.method==='Credit Note',rate=excl?0:rateFor(days,p.date);
+ return{id,date:p.date,amount:+p.amount||0,inv,invNo:inv.no||'',invDate:inv.date||'',cust:c.name||'',execId,exec:S.execs[execId]?.name||'Unassigned',days,rate,bracket:excl?'Credit note (no commission)':bracketOf(days,ratesAt(p.date)),comm:m2((+p.amount||0)*rate/100),method:p.method,ref:p.ref,remarks:p.remarks,by:p.updatedBy}}
 const payRows=(from,to)=>Object.entries(S.payments).filter(([,p])=>p.date&&(!from||p.date>=from)&&(!to||p.date<=to)).map(([id,p])=>payRow(id,p)).sort((a,b)=>a.date<b.date?-1:1);
 const monthEnd=m=>{const[y,mm]=m.split('-').map(Number);return ymd(new Date(y,mm,0))};
 
@@ -519,7 +545,7 @@ function confirmSave(title,form,extraHtml){return new Promise(res=>{
  const rows=[];for(const l of form.querySelectorAll('label')){const c=l.querySelector('input,select,textarea');if(!c||!c.name||c.type==='hidden'||l.closest('[hidden]'))continue;
   let v=c.tagName==='SELECT'?(c.value?c.selectedOptions[0]?.text:''):c.value;if(c.name==='password'&&v)v='(the password you typed)';if(!String(v||'').trim())continue;
   const lab=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();rows.push([lab,String(v)])}
- $('#cfmT').textContent=title;
+ $('#cfmT').textContent=title;$('#cfmLock').hidden=CAN.admin();
  $('#cfmB').innerHTML=`<table>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td style="white-space:pre-line"><b>${esc(v)}</b></td></tr>`).join('')}</table>${extraHtml||''}`;
  const d=$('#cfm');const done=v=>{d.close();$('#cfmOk').onclick=$('#cfmBack').onclick=d.oncancel=null;res(v)};
  $('#cfmOk').onclick=()=>done(true);$('#cfmBack').onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false)};d.showModal();$('#cfmOk').focus()})}
@@ -582,13 +608,35 @@ function renderReports(){const D=repData();if(!D)return;
  for(const p of D.pays){const o=ek(p.execId);o.col+=p.amount;o.dw+=p.days*p.amount;o.comm+=p.comm}
  $('#rExec').innerHTML='<thead><tr><th>Executive</th><th class="num">PIs issued</th><th class="num">Invoiced</th><th class="num">Collected</th><th class="num">Avg days</th><th class="num">Commission</th><th class="num">Overdue today</th></tr></thead><tbody>'+(Object.keys(E).length?Object.entries(E).map(([id,o])=>`<tr><td>${esc(S.execs[id]?.name||'Unassigned')}</td><td class="num">${money(o.pi)}</td><td class="num">${money(o.inv)}</td><td class="num">${money(o.col)}</td><td class="num">${o.col?Math.round(o.dw/o.col):'–'}</td><td class="num ${o.comm<0?'red':''}">${money(o.comm)}</td><td class="num">${money(agg(D.now.filter(r=>r.execId===id)).od)}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">No activity in this period.</td></tr>')+'</tbody>';
  const SP={};for(const p of D.pays)SP[p.bracket]=(SP[p.bracket]||0)+p.amount;const sm=Math.max(1,...Object.values(SP));
- $('#rSpeed').innerHTML=D.pays.length?CRATES.map(([max],i)=>{const lbl=bracketOf(max==null?99999:max);const v=SP[lbl]||0;return`<div class="hbar" style="grid-template-columns:120px minmax(0,1fr) 110px"><span>${esc(lbl)}</span><div class="t"><span style="width:${v/sm*100}%;background:${i<2?'var(--g)':i<4?'var(--y)':'var(--r)'}"></span></div><span class="v">$${money(v)}</span></div>`}).join(''):'<div class="empty">No payments in this period.</div>';
+ const lbls=[...new Set(D.pays.map(p=>p.bracket))].sort((x,y)=>(parseInt(x.replace(/^Over /,''))+(x.startsWith('Over')?1e5:0)||1e6)-(parseInt(y.replace(/^Over /,''))+(y.startsWith('Over')?1e5:0)||1e6));
+ $('#rSpeed').innerHTML=D.pays.length?lbls.map((lbl,i)=>{const v=SP[lbl]||0,r=D.pays.find(p=>p.bracket===lbl)?.rate??0;return`<div class="hbar" style="grid-template-columns:150px minmax(0,1fr) 110px"><span>${esc(lbl)}</span><div class="t"><span style="width:${v/sm*100}%;background:${r<0?'var(--r)':r>=1.4?'var(--g)':'var(--y)'}"></span></div><span class="v">$${money(v)}</span></div>`}).join(''):'<div class="empty">No payments in this period.</div>';
 }
+
+/* ---------- commission rates editor (admin) ---------- */
+let RT=[];
+function drawRt(){$('#rtRows').innerHTML=`<table style="max-width:520px"><thead><tr><th>Up to days</th><th>Rate %</th><th></th></tr></thead><tbody>${RT.map((r,i)=>`<tr><td><input type="number" min="0" step="1" data-rt="${i}" data-rf="0" value="${esc(r[0]??'')}" placeholder="${i===RT.length-1?'and above':''}"></td><td><input type="number" step="0.01" data-rt="${i}" data-rf="1" value="${esc(r[1]??'')}"></td><td><button type="button" class="ghost x sm" data-rtrm="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table><button type="button" class="ghost sm" id="rtAdd" style="margin-top:8px">+ Add line</button>`}
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset.rt==null)return;const r=RT[+el.dataset.rt];if(r)r[+el.dataset.rf]=el.value});
+function renderRateHistory(){if(!CAN.admin())return;const vs=Object.entries(S.commission_rates).sort((a,b)=>a[1].effectiveFrom<b[1].effectiveFrom?1:-1);
+ $('#tRates').innerHTML='<thead><tr><th>Effective from</th><th>Rates</th><th>Note</th><th></th></tr></thead><tbody>'+(vs.length?vs.map(([id,v])=>`<tr><td><b>${esc(v.effectiveFrom<='2000-01-01'?'From the start':fd(v.effectiveFrom))}</b>${byLine(v)}</td><td style="font-size:14px">${(Array.isArray(v.rates)?v.rates:[]).map(([m,r])=>esc((m==null||m===''?'above':'≤'+m)+': '+r+'%')).join(' · ')}</td><td>${esc(v.note)}</td><td><div class="rowacts"><button class="ghost sm" data-rte="${esc(id)}">Edit</button>${v.effectiveFrom>'2000-01-01'?`<button class="danger sm" data-rtd="${esc(id)}">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="4" class="muted">Using the default rates from config.js. Save rates here to manage them in the app.</td></tr>')+'</tbody>'}
+$('#rtForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=formData(f),err=$('#rtErr');err.textContent='';
+ const rows=RT.map(r=>[r[0]===''||r[0]==null?null:+r[0],r[1]===''||r[1]==null?NaN:+r[1]]).filter(r=>!(r[0]==null&&isNaN(r[1])));
+ if(rows.length<1)return err.textContent='Add at least one line.';
+ if(rows.some(r=>isNaN(r[1])))return err.textContent='Every line needs a rate.';
+ for(let i=0;i<rows.length;i++){const last=i===rows.length-1;if(!last&&rows[i][0]==null)return err.textContent='Only the last line can leave "up to days" empty.';if(i&&rows[i][0]!=null&&rows[i][0]<=rows[i-1][0])return err.textContent='The days must go up from line to line.'}
+ if(rows[rows.length-1][0]!=null)return err.textContent='Leave "up to days" empty on the last line, so it covers everything above.';
+ const same=Object.entries(S.commission_rates).find(([id,v])=>id!==d.id&&v.effectiveFrom===d.effectiveFrom);if(same)return err.textContent='Rates already start on this date. Edit that line in the rate history instead.';
+ const tbl=`<div class="scroll"><table class="its"><thead><tr><th>Days</th><th class="num">Rate</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${esc(bracketOf(r[0]==null?99999:r[0],rows))}</td><td class="num">${r[1]}%</td></tr>`).join('')}</tbody></table></div>`;
+ if(!await confirmSave('Check the new commission rates',f,tbl))return;
+ const id=d.id||uid();if(await put('commission_rates',id,{effectiveFrom:d.effectiveFrom,note:d.note,rates:rows})){toast('Commission rates saved');resetForm('rt');$('#rtCard').open=false}});
 
 /* ---------- commission tab ---------- */
 function cmData(){const m=$('#cmMonth').value;if(!m)return[];const e=$('#cmExec').value;return payRows(m+'-01',monthEnd(m)).filter(p=>!e||p.execId===e)}
 function renderCommission(){
- $('#cmRates').innerHTML='<thead><tr><th>Days from invoice to receipt</th>'+CRATES.map(([max])=>`<th class="num">${esc(bracketOf(max==null?99999:max).replace(' days',''))}</th>`).join('')+'</tr></thead><tbody><tr><td>Commission rate</td>'+CRATES.map(([,r])=>`<td class="num ${r<0?'red':''}">${r<0?'('+Math.abs(r)+'%) penalty':r+'%'}</td>`).join('')+'</tr></tbody>';
+ const mEnd=$('#cmMonth').value?monthEnd($('#cmMonth').value):today(),mStart=$('#cmMonth').value?$('#cmMonth').value+'-01':today();const rv=rateVersion(mEnd),rr=rv.rates;
+ const changed=Object.values(S.commission_rates).some(v=>v.effectiveFrom>mStart&&v.effectiveFrom<=mEnd);
+ $('#cmRateNote').innerHTML=`Rates in use${rv.effectiveFrom&&rv.effectiveFrom>'2000-01-01'?` from <b>${esc(fd(rv.effectiveFrom))}</b>`:''}${rv.note?` · ${esc(rv.note)}`:''}${changed?' · <b class="red">the rates changed during this month; each payment uses the rates of its receipt date</b>':''}`;
+ $('#cmRates').innerHTML='<thead><tr><th>Days from invoice to receipt</th>'+rr.map(([max])=>`<th class="num">${esc(bracketOf(max==null||max===''?99999:max,rr).replace(' days',''))}</th>`).join('')+'</tr></thead><tbody><tr><td>Commission rate</td>'+rr.map(([,r])=>`<td class="num ${r<0?'red':''}">${r<0?'('+Math.abs(r)+'%) penalty':r+'%'}</td>`).join('')+'</tr></tbody>';
+ renderRateHistory();
  const rows=cmData(),tot=rows.reduce((s,r)=>s+r.amount,0),comm=rows.reduce((s,r)=>s+r.comm,0),pen=rows.filter(r=>r.comm<0).reduce((s,r)=>s+r.comm,0);
  $('#cmKpi').innerHTML=[['Payments accepted',`$${money(tot)}`],['Receipts',rows.length],['Penalties',`$${money(pen)}`],['Net commission',`$${money(comm)}`]].map(([l,v],i)=>`<div class="kpi"><div class="l">${l}</div><div class="v" ${i===2&&pen<0?'style="color:var(--r)"':''}>${v}</div></div>`).join('');
  const E={};for(const r of rows){const o=(E[r.execId]=E[r.execId]||{n:0,amt:0,earn:0,pen:0,dw:0});o.n++;o.amt+=r.amount;o.dw+=r.days*r.amount;if(r.comm<0)o.pen+=r.comm;else o.earn+=r.comm}
@@ -604,7 +652,7 @@ function renderPis(){
   .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:String(b.no).localeCompare(String(a.no)));
  $('#tPi').innerHTML='<thead><tr><th>PI date</th><th>PI no.</th><th>Customer</th><th>M/E</th><th class="num">Qty MTR</th><th class="num">Value</th><th>Status</th><th></th></tr></thead><tbody>'+
  (rows.length?rows.map(p=>{const t=totals(Array.isArray(p.items)?p.items:[],p.priceUnit);const inv=p.invoiceId&&S.invoices[p.invoiceId];const sal=CAN.sales();
-  return`<tr><td>${esc(fd(p.date))}</td><td><b>${esc(p.no)}</b>${byLine(S.pis[p.id])}</td><td>${esc(p.cust)}</td><td>${esc(p.exec)}</td><td class="num">${qf(m2(t.mtr))}</td><td class="num"><b>${money(p.total)}</b></td><td><span class="pill ${esc(p.status)}">${esc(p.status)}</span>${inv?`<div class="by">Invoice ${esc(inv.no)}</div>`:''}</td><td><div class="rowacts"><button class="sm" data-ppi="${esc(p.id)}">Print</button>${CAN.stores()&&p.status==='Open'?`<button class="ghost sm" data-mkinv="${esc(p.id)}">Make invoice</button>`:''}${sal&&p.status==='Open'?`<button class="ghost sm" data-epi="${esc(p.id)}">Edit</button>`:''}${sal?`<button class="ghost sm" data-cpi="${esc(p.id)}">Copy</button>`:''}${sal&&p.status==='Open'?`<button class="danger sm" data-xpi="${esc(p.id)}">Cancel</button>`:''}${CAN.admin()&&p.status!=='Invoiced'?`<button class="danger sm" data-dpi="${esc(p.id)}">Delete</button>`:''}</div></td></tr>`}).join(''):`<tr><td colspan="8"><div class="empty">No proforma invoices yet.</div></td></tr>`)+'</tbody>';
+  return`<tr><td>${esc(fd(p.date))}</td><td><b>${esc(p.no)}</b>${byLine(S.pis[p.id])}</td><td>${esc(p.cust)}</td><td>${esc(p.exec)}</td><td class="num">${qf(m2(t.mtr))}</td><td class="num"><b>${money(p.total)}</b></td><td><span class="pill ${esc(p.status)}">${esc(p.status)}</span>${inv?`<div class="by">Invoice ${esc(inv.no)}</div>`:''}</td><td><div class="rowacts"><button class="sm" data-ppi="${esc(p.id)}">Print</button>${CAN.stores()&&p.status==='Open'?`<button class="ghost sm" data-mkinv="${esc(p.id)}">Make invoice</button>`:''}${CAN.admin()&&p.status==='Open'?`<button class="ghost sm" data-epi="${esc(p.id)}">Edit</button>`:''}${sal?`<button class="ghost sm" data-cpi="${esc(p.id)}">Copy</button>`:''}${CAN.admin()&&p.status==='Open'?`<button class="danger sm" data-xpi="${esc(p.id)}">Cancel</button>`:''}${CAN.admin()&&p.status!=='Invoiced'?`<button class="danger sm" data-dpi="${esc(p.id)}">Delete</button>`:''}</div></td></tr>`}).join(''):`<tr><td colspan="8"><div class="empty">No proforma invoices yet.</div></td></tr>`)+'</tbody>';
 }
 function piFromCustomer(){const f=$('#piForm'),c=S.customers[f.custId.value];
  $('#piExec').value=c?(S.execs[c.execId]?.name||'Unassigned'):'';
@@ -636,7 +684,7 @@ function renderInvoices(){
  const rows=R.filter(r=>(!c||r.custId===c)&&(!s||r.status===s)&&(!q||(r.no+' '+r.cust+' '+(r.comm||'')+' '+(r.pi||'')).toLowerCase().includes(q)));
  const hidden=Object.keys(S.invoices).length-R.length;
  $('#tInv').innerHTML='<thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th class="num">Value</th><th class="num">Collected</th><th class="num">Outstanding</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>'+
-  (rows.length?rows.map(r=>`<tr><td>${esc(fd(r.date))}</td><td><b>${esc(r.no)}</b>${r.dup?'<span class="warn" title="Another invoice has the same number">Duplicate no.</span>':''}${r.pi?`<div class="muted" style="font-size:13px">PI ${esc(r.pi)}</div>`:''}${byLine(S.invoices[r.id])}</td><td>${esc(r.cust)}<div class="muted" style="font-size:13px">${esc(r.exec)}</div></td><td class="num">${money(r.value)}</td><td class="num">${money(r.col)}</td><td class="num"><b>${money(r.out)}</b></td><td>${esc(fd(r.due))}${r.past?`<div class="red" style="font-size:13px">${r.past} days late</div>`:''}</td><td><span class="pill ${r.status}">${r.status}</span></td><td><div class="rowacts">${r.out>0&&CAN.fin()?`<button class="sm" data-pay="${esc(r.id)}">Accept payment</button>`:''}<button class="ghost sm" data-pci="${esc(r.id)}">Print CI</button>${CAN.stores()?`<button class="ghost sm" data-ei="${esc(r.id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-di="${esc(r.id)}">Delete</button>`:''}</div></td></tr>`).join(''):`<tr><td colspan="9"><div class="empty">No invoices match.</div></td></tr>`)+'</tbody>'+
+  (rows.length?rows.map(r=>`<tr><td>${esc(fd(r.date))}</td><td><b>${esc(r.no)}</b>${r.dup?'<span class="warn" title="Another invoice has the same number">Duplicate no.</span>':''}${r.pi?`<div class="muted" style="font-size:13px">PI ${esc(r.pi)}</div>`:''}${byLine(S.invoices[r.id])}</td><td>${esc(r.cust)}<div class="muted" style="font-size:13px">${esc(r.exec)}</div></td><td class="num">${money(r.value)}</td><td class="num">${money(r.col)}</td><td class="num"><b>${money(r.out)}</b></td><td>${esc(fd(r.due))}${r.past?`<div class="red" style="font-size:13px">${r.past} days late</div>`:''}</td><td><span class="pill ${r.status}">${r.status}</span></td><td><div class="rowacts">${r.out>0&&CAN.fin()?`<button class="sm" data-pay="${esc(r.id)}">Accept payment</button>`:''}<button class="ghost sm" data-pci="${esc(r.id)}">Print CI</button>${CAN.admin()?`<button class="ghost sm" data-ei="${esc(r.id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-di="${esc(r.id)}">Delete</button>`:''}</div></td></tr>`).join(''):`<tr><td colspan="9"><div class="empty">No invoices match.</div></td></tr>`)+'</tbody>'+
   (hidden>0?`<tfoot><tr><td colspan="9" class="muted" style="font-weight:400">${hidden} invoice(s) dated after ${esc(fd(asAt))} are hidden. Change the "As at" date to see them.</td></tr></tfoot>`:'');
 }
 $('#invForm').no.addEventListener('input',e=>e.target.dataset.auto='0');
@@ -671,12 +719,12 @@ function renderCollections(){
  const rows=Object.entries(S.payments).map(([id,p])=>payRow(id,p)).filter(r=>(!c||r.inv.custId===c)&&(!q||(r.invNo+' '+r.cust+' '+(r.ref||'')).toLowerCase().includes(q))).sort((a,b)=>a.date<b.date?1:-1);
  const tot=rows.reduce((s,r)=>s+r.amount,0);
  $('#tCol').innerHTML='<thead><tr><th>Receipt date</th><th>Customer</th><th>Invoice</th><th class="num">Amount</th><th>Collected by</th><th class="num">Days</th><th>Method / reference</th><th></th></tr></thead><tbody>'+
-  (rows.length?rows.map(r=>`<tr><td>${esc(fd(r.date))}</td><td>${esc(r.cust)}</td><td>${esc(r.invNo)}</td><td class="num"><b>${money(r.amount)}</b></td><td>${esc(r.exec)}</td><td class="num">${r.days}</td><td>${esc([r.method,r.ref,r.remarks].filter(Boolean).join(' · '))}${byLine(S.payments[r.id])}</td><td><div class="rowacts">${CAN.fin()?`<button class="ghost sm" data-ec="${esc(r.id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-dc="${esc(r.id)}">Delete</button>`:''}</div></td></tr>`).join(''):`<tr><td colspan="8"><div class="empty">No payments accepted yet.</div></td></tr>`)+
+  (rows.length?rows.map(r=>`<tr><td>${esc(fd(r.date))}</td><td>${esc(r.cust)}</td><td>${esc(r.invNo)}</td><td class="num"><b>${money(r.amount)}</b></td><td>${esc(r.exec)}</td><td class="num">${r.days}</td><td>${esc([r.method,r.ref,r.remarks].filter(Boolean).join(' · '))}${byLine(S.payments[r.id])}</td><td><div class="rowacts">${CAN.admin()?`<button class="ghost sm" data-ec="${esc(r.id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-dc="${esc(r.id)}">Delete</button>`:''}</div></td></tr>`).join(''):`<tr><td colspan="8"><div class="empty">No payments accepted yet.</div></td></tr>`)+
   `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="num">${money(tot)}</td><td colspan="4"></td></tr></tfoot>`;
 }
 function colInfo(){const f=$('#colForm'),r=compute('9999-12-31').find(x=>x.id===f.invId.value);
  if(!r){$('#colInfo').textContent='';return}
- const days=f.date.value&&r.date?Math.max(0,diff(f.date.value,r.date)):0,rate=f.method.value==='Credit Note'?0:rateFor(days),amt=+f.amount.value||0;
+ const days=f.date.value&&r.date?Math.max(0,diff(f.date.value,r.date)):0,rate=f.method.value==='Credit Note'?0:rateFor(days,f.date.value||today()),amt=+f.amount.value||0;
  $('#colInfo').innerHTML=`Balance on ${esc(r.no)}: <b>$${money(r.out)}</b> · invoice date ${esc(fd(r.date))} · <b>${days} days</b> to this receipt → commission <b class="${rate<0?'red':''}">${rate}%</b>${amt?` = $${money(amt*rate/100)}`:''}`}
 ['date','amount','method'].forEach(n=>$('#colForm')[n].addEventListener('input',colInfo));
 $('#colForm').invId.addEventListener('change',()=>{const f=$('#colForm'),r=compute('9999-12-31').find(x=>x.id===f.invId.value);if(r){if(!f.amount.value)f.amount.value=r.out.toFixed(2);if(!f.id.value)f.execId.value=r.execId||''}colInfo()});
@@ -709,12 +757,12 @@ function renderCustomers(){
  const rows=byName(S.customers).filter(([,c])=>!q||[c.name,c.code,c.contact,c.phone,c.email,S.execs[c.execId]?.name].join(' ').toLowerCase().includes(q));
  $('#tCus').innerHTML='<thead><tr><th>Code</th><th>Customer</th><th>Executive</th><th>Contact</th><th>Terms</th><th>Status</th><th class="num">Outstanding</th><th class="num">Overdue</th><th></th></tr></thead><tbody>'+
   (rows.length?rows.map(([id,c])=>{const a=agg(R.filter(r=>r.custId===id));
-   return`<tr><td>${esc(c.code)}</td><td><b>${esc(c.name)}</b>${c.address?`<div class="by" style="white-space:pre-line">${esc(c.address)}</div>`:''}${byLine(c)}</td><td>${c.execId&&S.execs[c.execId]?esc(S.execs[c.execId].name):'<span class="red">Unassigned</span>'}</td><td>${esc([c.contact,c.phone,c.email].filter(Boolean).join(' · '))}</td><td style="font-size:14px">${esc([c.paymentTerm,c.shipmentMode,(c.creditDays??30)+' days credit','per '+(c.priceUnit||'MTR')].filter(Boolean).join(' · '))}</td><td>${esc(c.status||'Active')}</td><td class="num">${money(a.out)}</td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td><td><div class="rowacts">${CAN.sales()&&c.status!=='Inactive'?`<button class="sm" data-npi="${esc(id)}">New PI</button>`:''}${CAN.sales()?`<button class="ghost sm" data-eu="${esc(id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-du="${esc(id)}">Delete</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="9"><div class="empty">No customers yet.</div></td></tr>')+'</tbody>';
+   return`<tr><td>${esc(c.code)}</td><td><b>${esc(c.name)}</b>${c.address?`<div class="by" style="white-space:pre-line">${esc(c.address)}</div>`:''}${byLine(c)}</td><td>${c.execId&&S.execs[c.execId]?esc(S.execs[c.execId].name):'<span class="red">Unassigned</span>'}</td><td>${esc([c.contact,c.phone,c.email].filter(Boolean).join(' · '))}</td><td style="font-size:14px">${esc([c.paymentTerm,c.shipmentMode,(c.creditDays??30)+' days credit','per '+(c.priceUnit||'MTR')].filter(Boolean).join(' · '))}</td><td>${esc(c.status||'Active')}</td><td class="num">${money(a.out)}</td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td><td><div class="rowacts">${CAN.sales()&&c.status!=='Inactive'?`<button class="sm" data-npi="${esc(id)}">New PI</button>`:''}${CAN.admin()?`<button class="ghost sm" data-eu="${esc(id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-du="${esc(id)}">Delete</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="9"><div class="empty">No customers yet.</div></td></tr>')+'</tbody>';
 }
 function renderExecs(){
  const rows=byName(S.execs);
  $('#tExe').innerHTML='<thead><tr><th>Name</th><th>Contact</th><th>Region</th><th class="num">Customers</th><th class="num">Outstanding</th><th class="num">Overdue</th><th></th></tr></thead><tbody>'+
-  (rows.length?rows.map(([id,e])=>{const a=agg(R.filter(r=>r.execId===id));const n=Object.values(S.customers).filter(c=>c.execId===id).length;return`<tr><td><b>${esc(e.name)}</b>${byLine(e)}</td><td>${esc([e.phone,e.email].filter(Boolean).join(' · '))}</td><td>${esc(e.region)}</td><td class="num">${n}</td><td class="num">${money(a.out)}</td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td><td><div class="rowacts">${CAN.sales()?`<button class="ghost sm" data-ee="${esc(id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-de="${esc(id)}">Delete</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="7"><div class="empty">No executives yet.</div></td></tr>')+'</tbody>';
+  (rows.length?rows.map(([id,e])=>{const a=agg(R.filter(r=>r.execId===id));const n=Object.values(S.customers).filter(c=>c.execId===id).length;return`<tr><td><b>${esc(e.name)}</b>${byLine(e)}</td><td>${esc([e.phone,e.email].filter(Boolean).join(' · '))}</td><td>${esc(e.region)}</td><td class="num">${n}</td><td class="num">${money(a.out)}</td><td class="num ${a.od>0?'red':''}">${money(a.od)}</td><td><div class="rowacts">${CAN.admin()?`<button class="ghost sm" data-ee="${esc(id)}">Edit</button>`:''}${CAN.admin()?`<button class="danger sm" data-de="${esc(id)}">Delete</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="7"><div class="empty">No executives yet.</div></td></tr>')+'</tbody>';
 }
 function renderUsers(){
  if(!CAN.admin())return;
@@ -722,11 +770,12 @@ function renderUsers(){
  $('#tUsers').innerHTML='<thead><tr><th>Name</th><th>Job title</th><th>Department</th><th>Access</th><th>Linked executive</th><th></th></tr></thead><tbody>'+
  rows.map(([id,p])=>`<tr><td><b>${esc(p.fullName||'(no name yet)')}</b>${id===myUid?' <span class="by">(you)</span>':''}<div class="by">${esc(p.email)}</div></td><td>${esc(p.jobTitle)}</td><td>${esc(p.department)}</td><td><span class="pill ${p.role==='pending'?'Cancelled':'Open'}">${esc(ROLE_TXT[p.role]||p.role)}</span></td><td>${esc(S.execs[p.execId]?.name||'')}</td><td><div class="rowacts"><button class="ghost sm" data-uedit="${esc(id)}">Edit</button><button class="ghost sm" data-upw="${esc(id)}">Set password</button></div></td></tr>`).join('')+'</tbody>';
 }
-function usrAccess(){const f=$('#usrForm'),r=f.status.value==='Disabled'?'pending':(DEPT_ROLE[f.department.value]||'');
- $('#usrAccess').innerHTML=r?`Access: <b>${esc(ROLE_TXT[r])}</b>. ${r==='marketing'?'Can create PIs, register customers and executives.':r==='finance'?'Can accept payment receipts.':r==='stores'?'Can make invoices from PIs.':r==='admin'?'Can do everything, including deleting records.':r==='view'?'Can log in and view everything, but not change anything.':'Cannot log in.'}`:''}
-['department','status'].forEach(n=>$('#usrForm')[n].addEventListener('input',usrAccess));
+function usrAccess(){const f=$('#usrForm'),r=f.access.value;
+ $('#usrAccess').innerHTML=r?`Access: <b>${esc(ROLE_TXT[r])}</b>. ${r==='marketing'?'Can create PIs, register customers and executives.':r==='finance'?'Can accept payment receipts.':r==='stores'?'Can make invoices from PIs.':r==='admin'?'Can do everything, including changing saved entries, deleting and clearing data.':r==='view'?'Can log in and view everything, but not change anything.':'Cannot log in.'}`:''}
+$('#usrForm').department.addEventListener('input',()=>{const f=$('#usrForm');if(DEPT_ROLE[f.department.value])f.access.value=DEPT_ROLE[f.department.value];if(f.department.value==='Administration'&&!f.jobTitle.value)f.jobTitle.value='Administrator';usrAccess()});
+$('#usrForm').access.addEventListener('input',usrAccess);
 $('#usrForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=formData(f),err=$('#usrErr');err.textContent='';
- const r=d.status==='Disabled'?'pending':DEPT_ROLE[d.department];if(!r)return err.textContent='Choose a department.';
+ const r=d.access;if(!d.department)return err.textContent='Choose a department.';if(!r)return err.textContent='Choose the access.';
  if(d.id===myUid&&r!=='admin')return err.textContent='You cannot remove your own administrator access.';
  if(!d.id&&String(d.password||'').length<8)return err.textContent='Give a temporary password of at least 8 characters.';
  if(!await confirmSave(d.id?'Check the changed profile':'Check the new staff profile',f))return;
@@ -746,10 +795,27 @@ $('#pwdForm').addEventListener('submit',async e=>{e.preventDefault();const id=$(
  const res=await callAdmin({action:'reset_password',id,password:p});if(res.error){er.textContent=res.error;return}$('#pwd').close();toast('New password saved. Tell the person their new password.')});
 $('#pwdBack').addEventListener('click',()=>$('#pwd').close());
 
+/* ---------- clear data (admin) ---------- */
+function clrCounts(){const f=$('#clrForm'),w=f.what.value,fr=f.from.value,to=f.to.value;const inR=d=>(!fr||(d&&d>=fr))&&(!to||(d&&d<=to));
+ if(!w){$('#clrCount').textContent='';$('#clrGo').disabled=true;$('#clrConfirmBox').hidden=true;return null}
+ const invs=w!=='pis'?Object.entries(S.invoices).filter(([,v])=>inR(v.date)).map(([id])=>id):[];const iset=new Set(invs);
+ const pays=Object.values(S.payments).filter(p=>iset.has(p.invId)).length;const pis=w!=='invoices'?Object.values(S.pis).filter(p=>inR(p.date)).length:0;
+ const total=invs.length+pays+pis;
+ $('#clrCount').innerHTML=total?`This will permanently delete <b class="red">${[w!=='invoices'?pis+' PI(s)':'',w!=='pis'?invs.length+' invoice(s)':'',w!=='pis'?pays+' payment(s)':''].filter(Boolean).join(', ')}</b>${fr||to?` dated ${fr?'from '+esc(fd(fr)):''} ${to?'to '+esc(fd(to)):''}`:' (all dates)'}.`:'Nothing matches this choice.';
+ $('#clrConfirmBox').hidden=!total;$('#clrGo').disabled=!total||f.typed.value.trim().toUpperCase()!=='DELETE';return{w,fr,to,total}}
+['what','from','to','typed'].forEach(n=>$('#clrForm')[n].addEventListener('input',clrCounts));
+$('#clrBackup').addEventListener('click',()=>xl(`Backup before clearing ${stamp()}.xlsx`,wb=>{sheetCI(wb);sheetPI(wb);sheetCol(wb)}));
+$('#clrForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,err=$('#clrErr');err.textContent='';const c=clrCounts();if(!c||!c.total)return;
+ if(f.typed.value.trim().toUpperCase()!=='DELETE')return err.textContent='Type DELETE to confirm.';
+ if(!CAN.admin())return err.textContent='Only the administrator can clear data.';
+ $('#clrGo').disabled=true;const{data,error}=await sb.rpc('admin_clear',{p_what:c.w,p_from:c.fr||null,p_to:c.to||null,p_reset_numbers:f.resetNo.checked});
+ if(error){err.textContent='Could not clear: '+error.message+(/function|schema cache/i.test(error.message)?' (has upgrade_v4.sql been run?)':'');clrCounts();return}
+ f.reset();clrCounts();await loadAll();HIST=[];toast(`Cleared: ${data.pis||0} PI(s), ${data.invoices||0} invoice(s), ${data.payments||0} payment(s)${data.numbers_reset?'. PI numbers restart at 0001.':''}`)});
+
 /* ---------- history ---------- */
-const TBL={pis:'PI',invoices:'Invoice',payments:'Payment',customers:'Customer',execs:'Executive',profiles:'Profile'};
+const TBL={pis:'PI',invoices:'Invoice',payments:'Payment',customers:'Customer',execs:'Executive',profiles:'Profile',commission_rates:'Commission rates'};
 const SKIP=new Set(['created_at','updated_at','created_by','updated_by','id']);
-const recLabel=(t,o)=>!o?'':t==='payments'?('$'+money(o.amount)+' on '+(S.invoices[o.inv_id]?.no||'invoice')):t==='profiles'?(o.full_name||o.email):(o.no||o.name||'');
+const recLabel=(t,o)=>!o?'':t==='payments'?('$'+money(o.amount)+' on '+(S.invoices[o.inv_id]?.no||'invoice')):t==='profiles'?(o.full_name||o.email):t==='commission_rates'?('from '+(o.effective_from||'')):(o.no||o.name||'');
 const short=v=>{if(v==null||v==='')return'–';if(typeof v==='object')return Array.isArray(v)?v.length+' line(s)':'…';const s=String(v);return s.length>40?s.slice(0,40)+'…':s};
 async function loadHistory(){if(!CAN.admin()||!sb)return;$('#tHist').innerHTML='<tbody><tr><td class="muted">Loading…</td></tr></tbody>';
  const{data,error}=await sb.from('audit_log').select('*').order('at',{ascending:false}).limit(500);
@@ -757,7 +823,7 @@ async function loadHistory(){if(!CAN.admin()||!sb)return;$('#tHist').innerHTML='
 function renderHistory(){const t=$('#hT').value,q=$('#hQ').value.trim().toLowerCase();
  const rows=HIST.filter(h=>(!t||h.tbl===t)&&(!q||(String(h.by_email)+' '+nm(h.by_email)+' '+recLabel(h.tbl,h.new_data||h.old_data)).toLowerCase().includes(q)));
  $('#tHist').innerHTML='<thead><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Details</th></tr></thead><tbody>'+(rows.length?rows.map(h=>{const o=h.old_data||{},n=h.new_data||{};
-  let det='';if(h.action==='UPDATE'){det=Object.keys(n).filter(k=>!SKIP.has(k)&&JSON.stringify(o[k])!==JSON.stringify(n[k])).map(k=>`<div><b>${esc(k.replace(/_/g,' '))}</b>: ${esc(short(o[k]))} → ${esc(short(n[k]))}</div>`).join('')||'<span class="muted">No visible change</span>'}
+  let det='';if(h.action==='UPDATE'){const nz=v=>v==null||v===''?null:v;det=Object.keys(n).filter(k=>!SKIP.has(k)&&JSON.stringify(nz(o[k]))!==JSON.stringify(nz(n[k]))).map(k=>`<div><b>${esc(k.replace(/_/g,' '))}</b>: ${esc(short(o[k]))} → ${esc(short(n[k]))}</div>`).join('')||'<span class="muted">No visible change</span>'}
   else if(h.action==='DELETE')det='<span class="red">Deleted</span>';else det=['date','value','amount','total','status','role','department'].filter(k=>n[k]!=null).map(k=>`<div><b>${k}</b>: ${esc(short(n[k]))}</div>`).join('');
   return`<tr><td>${esc(when(h.at))}</td><td>${esc(nm(h.by_email))}</td><td>${h.action==='INSERT'?'Added':h.action==='UPDATE'?'Changed':'<span class="red">Deleted</span>'} ${esc(TBL[h.tbl]||h.tbl)}</td><td><b>${esc(recLabel(h.tbl,h.new_data||h.old_data))}</b></td><td class="chg">${det}</td></tr>`}).join(''):'<tr><td colspan="5"><div class="empty">Nothing recorded yet.</div></td></tr>')+'</tbody>'}
 $('#hLoad').addEventListener('click',loadHistory);$('#hT').addEventListener('input',renderHistory);$('#hQ').addEventListener('input',renderHistory);
@@ -887,8 +953,8 @@ function route(){const ok=TABS.filter(allowed).map(t=>t[0]);const v=ok.includes(
 addEventListener('hashchange',route);
 
 /* ---------- saving ---------- */
-const COLS={inv:'invoices',col:'payments',cus:'customers',exe:'execs',pi:'pis',usr:'profiles'};
-function conflict(k,id){if(!id||k==='usr')return'';const ed=editing[k],cur=S[COLS[k]][id];
+const COLS={inv:'invoices',col:'payments',cus:'customers',exe:'execs',pi:'pis',usr:'profiles',rt:'commission_rates'};
+function conflict(k,id){if(!id||k==='usr'||k==='rt')return'';const ed=editing[k],cur=S[COLS[k]][id];
  if(!cur)return'Someone deleted this record while you were editing it. Click Clear to start again.';
  if(ed&&ed.id===id&&(cur.updatedAt||'')!==ed.at)return`${nm(cur.updatedBy)||'Someone'} changed this record at ${when(cur.updatedAt)} while you were editing. Click Edit on it again to load the latest version.`;return''}
 const snake=k=>k.replace(/[A-Z]/g,c=>'_'+c.toLowerCase()),camel=k=>k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());
@@ -897,18 +963,19 @@ const toDb=o=>{const r={};for(const k in o)r[snake(k)]=o[k]===''?null:o[k];retur
 async function put(col,id,data,quiet){if(!sb){toast('Not connected, so nothing can be saved.');return false}
  const prev=S[col][id],now=new Date().toISOString();
  const doc={...data,createdBy:prev?.createdBy||meId||'',createdAt:prev?.createdAt||now,updatedBy:meId||'',updatedAt:now};
- const{error}=await sb.from(col).upsert({id,...toDb(doc)});
- if(error){const m=error.code==='23505'?'That number or name is already used by another record.':error.code==='42501'||/row-level security/i.test(error.message)?'Your department is not allowed to make this change.':'Could not save: '+error.message;if(!quiet)toast(m);return false}
+ const{error}=prev?await sb.from(col).update(toDb(doc)).eq('id',id):await sb.from(col).insert({id,...toDb(doc)});
+ if(error){const m=error.code==='23505'?'That number or name is already used by another record.':error.code==='42501'||/row-level security/i.test(error.message)?(prev?'Only the administrator can change a saved entry.':'Your department is not allowed to add this.'):'Could not save: '+error.message;if(!quiet)toast(m);return false}
  S[col][id]={...doc};render();return true}
 async function del(col,id){if(!sb)return toast('Not connected.');if(!CAN.admin())return toast('Only the administrator can delete.');const{error}=await sb.from(col).delete().eq('id',id);
  if(error)return toast(error.code==='23503'?'Cannot delete: other records still use this one.':'Could not delete: '+error.message);delete S[col][id];render();toast('Deleted')}
 const formData=f=>{const o={};for(const el of f.elements)if(el.name)o[el.name]=String(el.value).trim();return o};
-const TITLES={inv:'New invoice',col:'Accept a payment receipt',cus:'Register a customer',exe:'Register a marketing executive',pi:'New proforma invoice',usr:'Create a staff profile'};
+const TITLES={inv:'New invoice',col:'Accept a payment receipt',cus:'Register a customer',exe:'Register a marketing executive',pi:'New proforma invoice',usr:'Create a staff profile',rt:'Change commission rates (administrator)'};
 function resetForm(k){const f=$('#'+k+'Form');f.reset();f.id.value='';$('#'+k+'Err').textContent='';delete editing[k];$('#'+k+'Title').textContent=TITLES[k];
  if(f.date)f.date.value=today();
  if(k==='col'){fillInvSelect('');colInfo()}
  if(k==='pi'){ED.pi.items=[blank()];$('#piExec').value='';drawItems('pi')}
  if(k==='inv'){f.piId.value='';f.no.value=nextInvNo();f.no.dataset.auto='1';ED.inv.items=[];PK=[];drawPk();drawItems('inv');$('#invMore').open=false}
+ if(k==='rt'){f.effectiveFrom.value=today().slice(0,8)+'01';RT=ratesAt().map(r=>[r[0]==null?'':String(r[0]),String(r[1])]);drawRt()}
  if(k==='usr'){f.email.readOnly=false;$('#usrPwL').hidden=false;$('#usrSave').textContent='Create profile';usrAccess()}}
 function loadForm(k,id,obj){const f=$('#'+k+'Form');resetForm(k);f.id.value=id;editing[k]={id,at:S[COLS[k]][id]?.updatedAt||''};
  for(const el of f.elements)if(el.name&&el.name!=='id'&&obj[el.name]!=null&&typeof obj[el.name]!=='object')el.value=obj[el.name];
@@ -957,8 +1024,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,a[d
  if(D.dc)return confirmBtn(b,()=>del('payments',D.dc));
  if(D.du){if(Object.values(S.invoices).some(v=>v.custId===D.du)||Object.values(S.pis).some(p=>p.custId===D.du))return toast('This customer has PIs or invoices. Set them to Inactive instead.');return confirmBtn(b,()=>del('customers',D.du))}
  if(D.de){if(Object.values(S.customers).some(c=>c.execId===D.de))return toast('Reassign this executive\'s customers first.');return confirmBtn(b,()=>del('execs',D.de))}
- if(D.uedit){const p=S.profiles[D.uedit],f=$('#usrForm');resetForm('usr');f.id.value=D.uedit;f.fullName.value=p.fullName||'';f.email.value=p.email||'';f.email.readOnly=true;f.jobTitle.value=p.jobTitle||'';f.department.value=p.department||'';f.execId.value=p.execId||'';f.status.value=p.role==='pending'?'Disabled':'Active';
+ if(D.uedit){const p=S.profiles[D.uedit],f=$('#usrForm');resetForm('usr');f.id.value=D.uedit;f.fullName.value=p.fullName||'';f.email.value=p.email||'';f.email.readOnly=true;f.jobTitle.value=p.jobTitle||'';f.department.value=p.department||'';f.execId.value=p.execId||'';f.access.value=p.role||'';
   $('#usrPwL').hidden=true;$('#usrSave').textContent='Save profile';$('#usrTitle').textContent='Editing '+(p.fullName||p.email);$('#usrCard').open=true;usrAccess();$('#usrCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(b.id==='rtAdd'){RT.push(['','']);drawRt();return}
+ if(D.rtrm!=null){RT.splice(+D.rtrm,1);drawRt();return}
+ if(D.rte){const v=S.commission_rates[D.rte];resetForm('rt');const f=$('#rtForm');f.id.value=D.rte;f.effectiveFrom.value=v.effectiveFrom;f.note.value=v.note||'';RT=(v.rates||[]).map(r=>[r[0]==null?'':String(r[0]),String(r[1])]);drawRt();$('#rtTitle').textContent='Editing rates from '+fd(v.effectiveFrom);$('#rtCard').open=true;return}
+ if(D.rtd)return confirmBtn(b,()=>del('commission_rates',D.rtd));
  if(D.upw){const p=S.profiles[D.upw];$('#pwdForm').dataset.id=D.upw;$('#pwdForm').reset();$('#pwdErr').textContent='';$('#pwdWho').textContent='For '+(p.fullName||'')+' ('+p.email+')';$('#pwd').showModal();return}
 });
 ['#fInvQ','#fInvC','#fInvS'].forEach(s=>$(s).addEventListener('input',renderInvoices));
@@ -973,7 +1044,7 @@ $('#asat').addEventListener('change',()=>{asAt=$('#asat').value||today();$('#asa
 $('#todayBtn').addEventListener('click',()=>{asAt=today();$('#asat').value=asAt;render()});
 {const d=new Date(),ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('#rFrom').value=d.getFullYear()+'-01';$('#rTo').value=ym;$('#cmMonth').value=ym}
 
-resetForm('pi');resetForm('inv');resetForm('usr');
+resetForm('pi');resetForm('inv');resetForm('usr');resetForm('rt');
 
 /* ---------- connect ---------- */
 const VN={summary:'Summary',reports:'Reports',pis:'PIs',invoices:'Invoices',collections:'Collections',commission:'Commission',overdue:'Overdue',statement:'Statement',customers:'Customers',executives:'Executives',users:'Users',history:'History'};
