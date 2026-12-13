@@ -30,5 +30,16 @@ window.APP_CONFIG = {
 
     // Start of the suggested invoice number: NAE26-0001
     invPrefix: "NAE"
-  }
+  },
+
+  // Marketing executive commission: [up to this many days, rate %].
+  // Days = invoice date to the day Finance accepts the payment. null = everything above. A minus rate is a penalty.
+  COMMISSION: [
+    [30, 1.7],
+    [60, 1.4],
+    [90, 1.1],
+    [105, 0.9],
+    [130, 0.5],
+    [null, -0.5]
+  ]
 };
