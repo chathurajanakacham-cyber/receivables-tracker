@@ -371,7 +371,7 @@ textarea{min-height:88px;resize:vertical}
 <section class="view" id="v-import">
  <h2>Import your current data from Excel</h2>
  <p class="muted" style="max-width:80ch">Use this once, before you start working in the system, to load the invoices you have today and what has already been collected on them. Nothing is saved until you click <b>Import now</b>. Invoices already in the system (same invoice number) are skipped, so you can import again after fixing problems.</p>
- <div class="card"><h3>1. Get your file ready</h3><p class="hint">You can use your own sales / debtors sheet (such as "AR rec till 31.07.2026"): its column names are recognised automatically. Or download the template, which has the same columns plus an <b>Invoice Date</b> column for exact dates.</p><div class="acts"><button class="ghost" id="impTpl" type="button">Download import template (Excel)</button></div></div>
+ <div class="card"><h3>1. Get your file ready</h3><p class="hint">You can use your own sales / debtors sheet (such as "AR rec till 31.07.2026" or the Receivable Schedule with Company Name, Invoice No, Manual Invoice #, Invoice Amount and Outstanding Amount): its column names are recognised automatically. Or download the template, which has the same columns plus an <b>Invoice Date</b> column for exact dates.</p><div class="acts"><button class="ghost" id="impTpl" type="button">Download import template (Excel)</button></div></div>
  <div class="card"><h3>2. Choose the file and the sheet</h3>
   <div class="grid"><label class="two">Excel file (.xlsx)<input type="file" id="impFile" accept=".xlsx"></label><label class="two">Sheet<select id="impSheet"></select></label></div>
   <div class="hint" id="impHead"></div>
@@ -381,7 +381,8 @@ textarea{min-height:88px;resize:vertical}
   <div class="grid">
    <label class="two">Invoices<select id="impScope"><option value="out">Only invoices with an outstanding balance</option><option value="all">All invoices, paid and unpaid (full history)</option></select></label>
    <label class="two" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="checkbox" id="impSkip" checked style="width:20px;min-height:20px"> Skip invoices with problems (recommended: fix them in Excel, then import again)</label>
-   <label class="two" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="checkbox" id="impPis" style="width:20px;min-height:20px"> Also import lines without an invoice number as open PIs</label>
+   <label class="two">Lines without an invoice number<select id="impNoInv"><option value="inv">Load as invoices "NO INV + PI number" (debtor statements)</option><option value="skip">Do not load them as invoices</option></select></label>
+   <label class="two" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="checkbox" id="impPis" style="width:20px;min-height:20px"> Also import lines without an invoice number as open PIs (only if "Do not load them as invoices" is chosen)</label>
   </div>
   <div class="acts"><button id="impCheck" type="button">Check the file</button><span class="err" id="impErr"></span></div>
  </div>
@@ -884,7 +885,7 @@ $('#clrForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.t
  f.reset();clrCounts();await loadAll();HIST=[];toast(`Cleared: ${data.pis||0} PI(s), ${data.invoices||0} invoice(s), ${data.payments||0} payment(s)${data.numbers_reset?'. PI numbers restart at 0001.':''}`)});
 
 /* ---------- Excel import of opening data (admin) ---------- */
-const IFLD=[['customer','Customer',['customer','customername','client']],['invoiceNo','Invoice no',['invoiceno','invoice','invoicenumber','invno','cino']],['invoiceDate','Invoice date',['invoicedate','cidate','date']],['deliveryDate','Delivery date',['deliverydate']],['month','Month',['month']],['piNo','PI no',['pi','pino','proformainvoiceno','performainvoiceno']],['piDate','PI date',['pidate']],['item','Item description',['itemdes','itemdescription','description','descreption','item']],['cat','Type / category',['type','category']],['color','Colour',['colour','color','colourname','colorname']],['qty','Qty',['qty','qtymts','quantity']],['unit','Unit',['unit']],['price','Unit price',['priceunite','priceunit','unitprice','unitpricemts','unitpriceusd','price','priceusd']],['value','Value',['value','valueusd','invamtusd','amount']],['delValue','Delivered value',['actualdelvalue','deliveredvalue','delvalue']],['collected','Amount collected',['settlementamount','collected','amountcollected','paidamount','received']],['payDate','Payment date',['paymentdate','receiptdate','settlementdate']],['payMethod','Payment method',['settlementmethod','paymentmethod','method']],['sales','Sales person',['salesperson','marketingexecutive','executive']],['remarks','Remarks',['remarks','remark','note','notes']]];
+const IFLD=[['customer','Customer',['customer','customername','client','companyname','company']],['invoiceNo','Invoice no',['invoiceno','invoice','invoicenumber','invno','cino']],['manualNo','Manual invoice #',['manualinvoice','manualinvoiceno','manualno','manualinvoicenumber','taxinvoiceno']],['invoiceDate','Invoice date',['invoicedate','cidate','date']],['deliveryDate','Delivery date',['deliverydate']],['month','Month',['month']],['piNo','PI no',['pi','pino','proformainvoiceno','performainvoiceno']],['piDate','PI date',['pidate']],['item','Item description',['itemdes','itemdescription','description','descreption','item']],['cat','Type / category',['type','category']],['color','Colour',['colour','color','colourname','colorname']],['qty','Qty',['qty','qtymts','quantity']],['unit','Unit',['unit']],['price','Unit price',['priceunite','priceunit','unitprice','unitpricemts','unitpriceusd','price','priceusd']],['value','Value',['value','valueusd','invamtusd','amount','invoiceamount','invoicevalue']],['delValue','Delivered value',['actualdelvalue','deliveredvalue','delvalue']],['collected','Amount collected',['settlementamount','collected','amountcollected','paidamount','received']],['outstanding','Outstanding amount',['outstandingamount','outstanding','balance','balanceamount','outstandingusd']],['payDate','Payment date',['paymentdate','receiptdate','settlementdate']],['payMethod','Payment method',['settlementmethod','paymentmethod','method']],['sales','Sales person',['salesperson','marketingexecutive','executive']],['remarks','Remarks',['remarks','remark','note','notes']]];
 const normH=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const normName=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const MONS={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
@@ -906,42 +907,79 @@ $('#impFile').addEventListener('change',async e=>{const file=e.target.files[0];i
 function pickImpSheet(){const ws=IMP.wb.worksheets[+$('#impSheet').value];IMP.ws=ws;const sc=sheetScore(ws);IMP.hdr=sc.row;
  const hv=ws.getRow(sc.row).values||[];IMP.cols=[];for(let c=1;c<hv.length;c++){const t=itxt(hv[c]);if(t)IMP.cols.push([c,t])}
  IMP.map={};const used=new Set();for(const[k,,syn]of IFLD){for(const s of syn){const hit=IMP.cols.find(([c,t])=>!used.has(c)&&normH(t)===s);if(hit){IMP.map[k]=hit[0];used.add(hit[0]);break}}}
- const need=IMP.map.customer&&(IMP.map.value||IMP.map.delValue);
- $('#impHead').innerHTML=`Sheet <b>${esc(ws.name)}</b>: headings on row ${sc.row}, about ${Math.max(0,ws.rowCount-sc.row)} rows, ${Object.keys(IMP.map).length} columns recognised.`+(need?'':' <b class="red">A Customer column and a Value column are needed.</b>');
+ const need=IMP.map.customer&&(IMP.map.value||IMP.map.delValue||IMP.map.outstanding);
+ $('#impHead').innerHTML=`Sheet <b>${esc(ws.name)}</b>: headings on row ${sc.row}, about ${Math.max(0,ws.rowCount-sc.row)} rows, ${Object.keys(IMP.map).length} columns recognised.`+(need?'':' <b class="red">A Customer column and a Value (or Outstanding) column are needed.</b>')+impExtraHtml();
  $('#impMap').innerHTML=IFLD.map(([k,l])=>`<label>${esc(l)}<select data-imap="${k}"><option value="">(not in file)</option>${IMP.cols.map(([c,t])=>`<option value="${c}" ${IMP.map[k]===c?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`).join('');
+ $('#impNoInv').value=IMP.map.outstanding&&!IMP.map.collected?'inv':'skip';
  $('#impMapBox').open=!need;$('#impResult').hidden=true}
 $('#impSheet').addEventListener('input',pickImpSheet);
+/* other sheets of the same file: with their own headings, or with no headings but the same column layout */
+function sheetLike(ws){const M=IMP.map,n=Math.min(ws.rowCount,40);let rows=0,ok=0,start=0;
+ for(let r=1;r<=n;r++){const row=ws.getRow(r),c=itxt(M.customer?row.getCell(M.customer).value:null);const amt=[M.value,M.delValue,M.outstanding].filter(Boolean).some(k=>inum(row.getCell(k).value)!=null);
+  if(!c&&!amt)continue;rows++;if(c&&amt&&!/\d{3,}/.test(c)&&(!M.invoiceDate||iDate(row.getCell(M.invoiceDate).value)||inum(row.getCell(M.invoiceDate).value)==null)){ok++;if(!start)start=r}}
+ return rows>=2&&ok/rows>=0.6?start:0}
+function impExtraHtml(){const main=IMP.ws;IMP.extra=[];
+ IMP.wb.worksheets.forEach((ws,i)=>{if(ws===main||!ws.rowCount)return;const sc=sheetScore(ws);
+  if(sc.score>=3){const hv=ws.getRow(sc.row).values||[];const map={};const used=new Set();const cols=[];for(let c=1;c<hv.length;c++){const t=itxt(hv[c]);if(t)cols.push([c,t])}
+   for(const[k,,syn]of IFLD){for(const s of syn){const hit=cols.find(([c,t])=>!used.has(c)&&normH(t)===s);if(hit){map[k]=hit[0];used.add(hit[0]);break}}}
+   if(map.customer&&(map.value||map.delValue||map.outstanding)&&(map.invoiceNo||map.manualNo))IMP.extra.push({i,ws,map,start:sc.row+1,how:'own headings'});return}
+  const st=sheetLike(ws);if(st)IMP.extra.push({i,ws,map:null,start:st,how:'no headings, same columns as '+main.name})});
+ if(!IMP.extra.length)return'';
+ return `<div style="margin-top:8px"><b>Other sheets in this file with invoice data</b> (ticked ones are imported too; a sheet with its own headings is not ticked at first, tick it only if it holds more invoices and not a summary of the same ones):`+IMP.extra.map((x,j)=>`<label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:4px 0"><input type="checkbox" data-iextra="${j}" ${x.map?'':'checked'} style="width:20px;min-height:20px"> <b>${esc(x.ws.name)}</b> <span class="muted">(${esc(x.how)}, from row ${x.start}, about ${Math.max(0,x.ws.rowCount-x.start+1)} rows)</span></label>`).join('')+`</div>`}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.iextra!=null)$('#impResult').hidden=true});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.imap;if(k){if(e.target.value)IMP.map[k]=+e.target.value;else delete IMP.map[k];$('#impResult').hidden=true}});
-['#impScope','#impSkip','#impPis'].forEach(s=>$(s).addEventListener('input',()=>$('#impResult').hidden=true));
-function buildImport(){const ws=IMP.ws,M=IMP.map,g=(row,k)=>M[k]?row.getCell(M[k]).value:null;
- const scope=$('#impScope').value,skip=$('#impSkip').checked,withPis=$('#impPis').checked,now=new Date().toISOString();
- const invG=new Map(),piG=new Map();let prev=null,rowsRead=0;
- for(let r=IMP.hdr+1;r<=ws.rowCount;r++){const row=ws.getRow(r);
+['#impScope','#impSkip','#impPis','#impNoInv'].forEach(s=>$(s).addEventListener('input',()=>$('#impResult').hidden=true));
+function buildImport(){
+ const scope=$('#impScope').value,skip=$('#impSkip').checked,withPis=$('#impPis').checked,noInv=$('#impNoInv').value,now=new Date().toISOString();
+ const invG=new Map(),piG=new Map();let rowsRead=0,numFixed=0,emptyLines=0,noInvN=0,totalRows=0;
+ const xs=[{ws:IMP.ws,map:IMP.map,start:IMP.hdr+1}].concat((IMP.extra||[]).filter((x,j)=>{const b=document.querySelector(`[data-iextra="${j}"]`);return b&&b.checked}).map(x=>({ws:x.ws,map:x.map||IMP.map,start:x.start})));
+ const multi=xs.length>1;
+ for(const X of xs){const ws=X.ws,M=X.map,g=(row,k)=>M[k]?row.getCell(M[k]).value:null;let prev=null;
+ for(let r=X.start;r<=ws.rowCount;r++){const row=ws.getRow(r);
   let cust=itxt(g(row,'customer')),no=itxt(g(row,'invoiceNo'));const item=itxt(g(row,'item'));
-  const qty=inum(g(row,'qty')),price=inum(g(row,'price')),dv=inum(g(row,'delValue')),vv=inum(g(row,'value'));
-  const val=dv!=null&&dv!==0?dv:vv!=null?vv:(qty!=null&&price!=null?qty*price:null);
-  if(!cust&&!no&&prev&&(item||val)){cust=prev.cust;no=prev.no}
-  if(!cust&&!no&&!item&&!val)continue;rowsRead++;
-  const L={r,cust,no,item,cat:itxt(g(row,'cat')),color:itxt(g(row,'color')),qty,unit:itxt(g(row,'unit')).toUpperCase(),price,val:val||0,col:inum(g(row,'collected'))||0,
-   invDate:iDate(g(row,'invoiceDate')),delDate:iDate(g(row,'deliveryDate')),month:MONS[itxt(g(row,'month')).slice(0,3).toUpperCase()]||0,pi:itxt(g(row,'piNo')),piDate:iDate(g(row,'piDate')),
-   payDate:iDate(g(row,'payDate')),payMethod:itxt(g(row,'payMethod')),sales:itxt(g(row,'sales')),remarks:itxt(g(row,'remarks'))};
+  const qty=inum(g(row,'qty')),price=inum(g(row,'price')),dv=inum(g(row,'delValue')),vv=inum(g(row,'value')),ov=inum(g(row,'outstanding'));
+  let val=dv!=null&&dv!==0?dv:vv!=null?vv:(qty!=null&&price!=null?qty*price:null);
+  if(val==null&&ov!=null)val=ov;
+  if(!cust&&!no&&prev&&item){cust=prev.cust;no=prev.no}
+  if(!cust&&!no&&!item){if(val)totalRows++;continue}
+  if(!cust&&!no&&!item&&!val){if(cust||itxt(g(row,'piNo')))emptyLines++;continue}
+  if(!cust&&!item&&!itxt(g(row,'piNo'))&&!no)continue;
+  if(!val&&!item){emptyLines++;continue}
+  rowsRead++;
+  const invDate=iDate(g(row,'invoiceDate'));
+  if(/^\d{1,4}$/.test(no)){const y=(invDate||today()).slice(2,4);no=`NAE${y}-${no.padStart(3,'0')}`;numFixed++}
+  let man=itxt(g(row,'manualNo'));
+  const manNum=/^\d+$/.test(man);if(man&&normName(man)===normName(no))man='';
+  let tag='';if(man&&manNum&&no)no=no+' #'+man;else if(man&&manNum&&!no){no='#'+man}else if(man)tag='Manual invoice # '+man;
+  const pi0=itxt(g(row,'piNo'));let auto=false;
+  if(!no&&noInv==='inv'){no='NO INV '+(pi0||cust.slice(0,20))+(pi0?'':' '+(invDate||''));auto=true;noInvN++}
+  const exe=itxt(g(row,'sales'));
+  const collected=M.collected?inum(g(row,'collected'))||0:(M.outstanding&&val!=null?(ov==null?null:val-ov):0);
+  const L={r:multi?ws.name+' row '+r:r,cust,no,auto,outEmpty:M.outstanding&&!M.collected&&ov==null,item,cat:itxt(g(row,'cat')),color:itxt(g(row,'color')),qty,unit:itxt(g(row,'unit')).toUpperCase(),price,val:val||0,col:collected||0,
+   invDate,delDate:iDate(g(row,'deliveryDate')),month:MONS[itxt(g(row,'month')).slice(0,3).toUpperCase()]||0,pi:itxt(g(row,'piNo')),piDate:iDate(g(row,'piDate')),
+   payDate:iDate(g(row,'payDate')),payMethod:itxt(g(row,'payMethod')),sales:/^(0|-|n\/?a|none)$/i.test(exe)?'':exe,remarks:[tag,itxt(g(row,'remarks'))].filter(Boolean).join(' · ')};
   prev=L;
   if(no){const k=no.toLowerCase();if(!invG.has(k))invG.set(k,[]);invG.get(k).push(L)}
-  else if(withPis&&L.pi){const k=L.pi.toLowerCase()+'|'+normName(cust);if(!piG.has(k))piG.set(k,[]);piG.get(k).push(L)}}
+  else if(withPis&&L.pi){const k=L.pi.toLowerCase()+'|'+normName(cust);if(!piG.has(k))piG.set(k,[]);piG.get(k).push(L)}}}
  const custByName={};for(const[id,c]of Object.entries(S.customers))custByName[normName(c.name)]=id;
  const execByName={};for(const[id,x]of Object.entries(S.execs))execByName[normName(x.name)]=id;
- const newCust={},newExec={},invs=[],pays=[],pis=[],probs=[],stamp={createdBy:meId,createdAt:now,updatedBy:meId,updatedAt:now};let dup=0,paid=0,guessed=0;
+ const newCust={},newExec={},invs=[],pays=[],pis=[],probs=[],stamp={createdBy:meId,createdAt:now,updatedBy:meId,updatedAt:now};let dup=0,paid=0,guessed=0,credits=0,creditN=0,noDate=0;
  const existInv=new Set(Object.values(S.invoices).map(v=>String(v.no).trim().toLowerCase())),existPi=new Set(Object.values(S.pis).map(v=>String(v.no).trim().toLowerCase()));
- const execFor=name=>{const n=normName(name);if(!n)return'';if(execByName[n])return execByName[n];const id=uid();execByName[n]=id;newExec[id]={name:name.trim(),...stamp};return id};
- const custFor=(name,sales)=>{const n=normName(name);if(custByName[n])return custByName[n];const id=uid();custByName[n]=id;newCust[id]={name:name.trim(),code:'',creditDays:30,priceUnit:'MTR',status:'Active',execId:execFor(sales),notes:'Imported',...stamp};return id};
+ const execFor=name=>{const n=normName(name);if(!n)return'';if(execByName[n])return execByName[n];
+  if(n.length>=4){const hits=Object.entries(S.execs).filter(([,x])=>{const e=normName(x.name);return e.includes(n)||n.includes(e)&&e.length>=4});if(hits.length===1)return execByName[n]=hits[0][0]}const id=uid();execByName[n]=id;newExec[id]={name:name.trim(),...stamp};return id};
+ const custUpd={},execDiff=[];
+ const custFor=(name,sales)=>{const n=normName(name);if(custByName[n]){const id=custByName[n],c=S.customers[id];if(c&&sales){const e=execFor(sales);if(!c.execId&&e&&!custUpd[id])custUpd[id]={execId:e,_name:c.name,_exec:sales};else if(c.execId&&e&&c.execId!==e&&!execDiff.some(d=>d[0]===c.name))execDiff.push([c.name,S.execs[c.execId]?.name||'',sales])}return id}const id=uid();custByName[n]=id;newCust[id]={name:name.trim(),code:'',creditDays:30,priceUnit:'MTR',status:'Active',execId:execFor(sales),notes:'Imported',...stamp};return id};
  const mkItems=lines=>lines.filter(l=>l.val||l.item).map(l=>{const yd=/YD|YRD|YARD/.test(l.unit);const q=l.qty||'';return{desc:l.item+(l.unit==='PCS'?' (PCS)':''),ref:'',color:l.color,cat:l.cat,mtr:q===''?'':yd?m2(q/YD):q,yds:q===''?'':yd?q:m2(q*YD),price:l.price??'',amount:m2(l.val)}});
  for(const[,lines]of invG){const no=lines[0].no.trim(),issues=[];
   if(existInv.has(no.toLowerCase())){dup++;continue}
   const names=[...new Set(lines.map(l=>l.cust).filter(Boolean))];
   if(!names.length)issues.push('No customer name');
   if(new Set(names.map(normName)).size>1)issues.push('Same invoice number used for different customers: '+names.join(' / '));
-  if(/[\/,&+]|\S\s+\S/.test(no))issues.push('Invoice number looks like more than one number');
-  const value=m2(lines.reduce((s,l)=>s+(+l.val||0),0)),col=m2(lines.reduce((s,l)=>s+(+l.col||0),0)),out=m2(value-col);
+  if(!lines[0].auto&&/[\/,&+]|\S\s+\S/.test(no.replace(/ #\d+$/,'')))issues.push('Invoice number looks like more than one number');
+  if(lines.some(l=>l.outEmpty))issues.push('Outstanding Amount is empty - loaded as not paid, please check');
+  const value=m2(lines.reduce((s,l)=>s+(+l.val||0),0));let col=m2(lines.reduce((s,l)=>s+(+l.col||0),0));let credit=0;
+  if(IMP.map.outstanding&&!IMP.map.collected&&col>value+0.004){credit=m2(col-value);col=value}
+  const out=m2(value-col);
   if(!(value>0))issues.push('No invoice value');
   if(col>value+0.01)issues.push(`Collected $${money(col)} is more than the value $${money(value)}`);
   const ym=no.match(/(\d{2})\s*-/),y=ym?2000+ +ym[1]:0,mon=(lines.find(l=>l.month)||{}).month||0;
@@ -950,14 +988,15 @@ function buildImport(){const ws=IMP.ws,M=IMP.map,g=(row,k)=>M[k]?row.getCell(M[k
    if(dd&&(!mon||+dd.slice(5,7)===mon)&&(!y||+dd.slice(0,4)===y))date=dd;
    else if(mon&&(y||dd)){date=`${y||dd.slice(0,4)}-${String(mon).padStart(2,'0')}-01`;guess=true}
    else if(dd){date=dd;guess=true}}
-  if(!date)issues.push('No invoice date (add an Invoice Date column)');
+  if(!date){issues.push('No invoice date - set to today, please correct');date=today();guess=true;noDate++}
+  if(credit){credits+=credit;creditN++}
   if(scope==='out'&&out<=0.01&&!issues.some(i=>i.startsWith('Collected'))){paid++;continue}
   const rec={no,cust:names[0]||'',date,value,col,out,guess,issues,rows:lines.map(l=>l.r)};
   if(issues.length){probs.push(rec);if(skip)continue}
   if(guess)guessed++;
   const custId=custFor(rec.cust,(lines.find(l=>l.sales)||{}).sales||''),id=uid(),its=mkItems(lines),u=lines.some(l=>/YD|YRD|YARD/.test(l.unit))&&lines.every(l=>!l.unit||/YD|YRD|YARD/.test(l.unit))?'YDS':'MTR';
   const pi=(lines.find(l=>l.pi)||{}).pi||'';
-  invs.push({id,no,custId,date,value,qty:m2(its.reduce((s,i)=>s+(+i.mtr||0),0))||'',pi,piDate:(lines.find(l=>l.piDate)||{}).piDate||'',priceUnit:u,items:its.length?its:'',remarks:['Imported opening data'+(guess?' (date estimated from month)':''),(lines.find(l=>l.remarks)||{}).remarks||''].filter(Boolean).join(' · ').slice(0,300),...stamp,_cust:rec.cust,_col:col,_out:out,_guess:guess});
+  invs.push({id,no,custId,date,value,qty:m2(its.reduce((s,i)=>s+(+i.mtr||0),0))||'',pi,piDate:(lines.find(l=>l.piDate)||{}).piDate||'',priceUnit:u,items:its.length?its:'',remarks:['Imported opening data'+(guess?' (date estimated)':''),credit?`customer overpaid $${money(credit)}`:'',(lines.find(l=>l.remarks)||{}).remarks||''].filter(Boolean).join(' · ').slice(0,300),...stamp,_cust:rec.cust,_col:col,_out:out,_guess:guess});
   if(col>0.004){let pd=lines.map(l=>l.payDate).filter(Boolean).sort().pop()||date;if(pd<date)pd=date;
    pays.push({id:uid(),invId:id,date:pd,amount:col,method:'Opening balance',execId:S.customers[custId]?.execId||newCust[custId]?.execId||'',ref:'',remarks:[...new Set(lines.map(l=>l.payMethod).filter(Boolean))].join(' | ').slice(0,300)||'Collected before the system started',...stamp})}}
  for(const[,lines]of piG){const no=lines[0].pi.trim();if(existPi.has(no.toLowerCase())){dup++;continue}
@@ -965,15 +1004,19 @@ function buildImport(){const ws=IMP.ws,M=IMP.map,g=(row,k)=>M[k]?row.getCell(M[k
   const mon=(lines.find(l=>l.month)||{}).month||0;let date=(lines.find(l=>l.piDate)||{}).piDate||'';if(!date&&mon)date=`${new Date().getFullYear()}-${String(mon).padStart(2,'0')}-01`;if(!date)date=today();
   const custId=custFor(lines[0].cust,(lines.find(l=>l.sales)||{}).sales||'');const c=S.customers[custId]||newCust[custId]||{};
   pis.push({id:uid(),no,date,custId,execId:c.execId||'',billTo:c.name||lines[0].cust,priceUnit:lines.every(l=>/YD|YRD|YARD/.test(l.unit))?'YDS':'MTR',status:'Open',items:its,total,remarks:'Imported open PI (not yet invoiced)',...stamp,_cust:lines[0].cust})}
- return{rowsRead,newCust,newExec,invs,pays,pis,probs,dup,paid,guessed}}
+ return{rowsRead,newCust,newExec,invs,pays,pis,probs,dup,paid,guessed,custUpd,execDiff,credits,creditN,numFixed,emptyLines,noInvN,noDate,totalRows,sheets:xs.map(x=>x.ws.name)}}
 $('#impCheck').addEventListener('click',()=>{const err=$('#impErr');err.textContent='';if(!IMP.ws)return err.textContent='Choose an Excel file first.';
- if(!IMP.map.customer||!(IMP.map.value||IMP.map.delValue))return err.textContent='Match the Customer and Value columns first (step 2).';
- if(!IMP.map.invoiceNo)return err.textContent='Match the Invoice no column first (step 2).';
+ if(!IMP.map.customer||!(IMP.map.value||IMP.map.delValue||IMP.map.outstanding))return err.textContent='Match the Customer and Value columns first (step 2).';
+ if(!IMP.map.invoiceNo&&!IMP.map.manualNo)return err.textContent='Match the Invoice no column first (step 2).';
  const P=IMP.plan=buildImport();const val=P.invs.reduce((s,v)=>s+v.value,0),col=P.invs.reduce((s,v)=>s+v._col,0),out=P.invs.reduce((s,v)=>s+v._out,0);
  $('#impKpi').innerHTML=[['Invoices to import',`${P.invs.length}`,`value $${money(val)}`],['Already collected',`$${money(col)}`,`${P.pays.length} opening payments`],['Outstanding to load',`$${money(out)}`,`${P.invs.filter(v=>v._out>0.004).length} unpaid invoices`],['Problems',`${P.probs.length}`,$('#impSkip').checked?'skipped, see the list':'imported anyway']].map(([l,v,s],i)=>`<div class="kpi"><div class="l">${l}</div><div class="v" ${i===3&&P.probs.length?'style="color:var(--r)"':''}>${v}</div><div class="s">${s}</div></div>`).join('');
  const nc=Object.values(P.newCust).map(c=>c.name).sort(),ne=Object.values(P.newExec).map(x=>x.name);
  const byC={};for(const v of P.invs){const o=(byC[v._cust]=byC[v._cust]||{n:0,out:0});o.n++;o.out+=v._out}
- $('#impNotes').innerHTML=`<p class="hint">${P.rowsRead} lines read · ${P.dup} already in the system (skipped) · ${P.paid} fully paid (not loaded) · ${P.guessed} invoice dates estimated from the Month column (set to the 1st of that month)${P.pis.length?` · ${P.pis.length} open PIs`:''}.</p>`+
+ $('#impNotes').innerHTML=`<p class="hint">${P.rowsRead} lines read · ${P.dup} already in the system (skipped) · ${P.paid} fully paid (not loaded) · ${P.guessed} invoice dates estimated${P.pis.length?` · ${P.pis.length} open PIs`:''}${P.sheets.length>1?` · sheets: ${esc(P.sheets.join(', '))}`:''}.</p>`+
+  (P.numFixed||P.noInvN||P.emptyLines||P.noDate||P.totalRows?`<p class="hint">${[P.numFixed?`${P.numFixed} invoice numbers written as plain numbers were changed to the NAE format (e.g. 75 → NAE26-075)`:'',P.noInvN?`${P.noInvN} lines without an invoice number are loaded as invoices named "NO INV + PI number" (correct the number later in Invoices)`:'',P.emptyLines?`${P.emptyLines} lines without any amount were skipped`:'',P.totalRows?`${P.totalRows} total rows (no customer and no invoice number) were skipped`:'',P.noDate?`${P.noDate} invoices had no date and were set to today`:''].filter(Boolean).join(' · ')}.</p>`:'')+
+  (P.creditN?`<p class="hint"><b>Customer credits:</b> on ${P.creditN} invoices the customer paid more than the invoice, in total <b>$${money(P.credits)}</b>. These are loaded as fully paid; the system has no minus balances, so keep a note of the credits.</p>`:'')+
+  (Object.keys(P.custUpd).length?`<p class="hint"><b>Marketing executive will be set</b> on ${Object.keys(P.custUpd).length} existing customers that had none: ${esc(Object.values(P.custUpd).map(u=>u._name+' → '+u._exec).join(', '))}</p>`:'')+
+  (P.execDiff.length?`<p class="hint"><b>Not changed</b> (customer already has a different executive): ${esc(P.execDiff.map(d=>d[0]+': system '+d[1]+', file '+d[2]).join('; '))}. Change it in Customers if the file is right.</p>`:'')+
   (nc.length?`<p class="hint"><b>${nc.length} new customers will be created</b> (check the spelling, names that differ only slightly become separate customers): ${esc(nc.join(', '))}</p>`:'')+(ne.length?`<p class="hint"><b>New marketing executives:</b> ${esc(ne.join(', '))}</p>`:'')+
   `<details class="sub"><summary>Outstanding by customer, as it will be loaded</summary><div class="scroll"><table><thead><tr><th>Customer</th><th class="num">Invoices</th><th class="num">Outstanding</th></tr></thead><tbody>${Object.entries(byC).sort((a,b)=>b[1].out-a[1].out).map(([n,o])=>`<tr><td>${esc(n)}</td><td class="num">${o.n}</td><td class="num">${money(o.out)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="num">${P.invs.length}</td><td class="num">${money(out)}</td></tr></tfoot></table></div></details>`+
   (P.probs.length?`<details class="sub" open><summary class="red">Problems (${P.probs.length})</summary><div class="scroll"><table><thead><tr><th>Invoice</th><th>Customer</th><th class="num">Value</th><th class="num">Collected</th><th>Problem</th><th>Excel rows</th></tr></thead><tbody>${P.probs.slice(0,60).map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.cust)}</td><td class="num">${money(p.value)}</td><td class="num">${money(p.col)}</td><td class="red" style="font-weight:500">${esc(p.issues.join('; '))}</td><td>${esc(p.rows.slice(0,6).join(', '))}${p.rows.length>6?'…':''}</td></tr>`).join('')}</tbody></table></div>${P.probs.length>60?'<p class="hint">Download the problem list to see them all.</p>':''}</details>`:'');
@@ -984,6 +1027,7 @@ $('#impGo').addEventListener('click',async()=>{const P=IMP.plan;if(!P||!CAN.admi
  const ins=async(t,rows,lbl)=>{for(let i=0;i<rows.length;i+=200){pr.textContent=`Saving ${lbl}: ${Math.min(i+200,rows.length)} of ${rows.length}…`;const{error}=await sb.from(t).insert(rows.slice(i,i+200).map(r=>toDb(clean(r))));if(error)throw new Error(lbl+': '+error.message)}};
  try{await ins('execs',Object.entries(P.newExec).map(([id,x])=>({id,...x})),'marketing executives');
   await ins('customers',Object.entries(P.newCust).map(([id,c])=>({id,...c})),'customers');
+  for(const[id,u]of Object.entries(P.custUpd)){pr.textContent='Setting marketing executives…';const{error}=await sb.from('customers').update(toDb({execId:u.execId,updatedBy:meId,updatedAt:new Date().toISOString()})).eq('id',id);if(error)throw new Error('customers: '+error.message)}
   await ins('invoices',P.invs,'invoices');await ins('payments',P.pays,'payments');await ins('pis',P.pis,'PIs');
   pr.textContent='Done. Reloading…';await loadAll();HIST=[];IMP.plan=null;$('#impResult').hidden=true;$('#impFile').value='';
   toast(`Imported ${P.invs.length} invoices, ${P.pays.length} opening payments, ${Object.keys(P.newCust).length} new customers${P.pis.length?', '+P.pis.length+' open PIs':''}.`)}
